@@ -11,6 +11,25 @@ function nextPaint(): Promise<void> {
   });
 }
 
+async function waitForImages(node: HTMLElement): Promise<void> {
+  const images = Array.from(node.querySelectorAll('img'));
+  await Promise.all(
+    images.map(async (img) => {
+      if (img.complete && img.naturalWidth > 0) {
+        if (typeof img.decode === 'function') {
+          await img.decode().catch(() => {});
+        }
+        return;
+      }
+      await new Promise<void>((resolve) => {
+        const done = () => resolve();
+        img.addEventListener('load', done, { once: true });
+        img.addEventListener('error', done, { once: true });
+      });
+    }),
+  );
+}
+
 async function captureNativeSlideBlob(
   node: HTMLElement,
   aspectRatio: AspectRatioKey,
@@ -18,6 +37,8 @@ async function captureNativeSlideBlob(
   if ('fonts' in document) {
     await document.fonts.ready;
   }
+  await nextPaint();
+  await waitForImages(node);
   await nextPaint();
 
   const { width, height } = ASPECT_RATIOS[aspectRatio];

@@ -24,9 +24,14 @@ function SlidesRoutePage() {
       state={slideStudio.state}
       slides={slideStudio.slides}
       activeSlideIndex={slideStudio.activeSlideIndex}
+      imageUrls={slideStudio.imageUrls}
+      getSlideConfig={slideStudio.getSlideConfig}
       onSelectSlide={slideStudio.setActiveSlideIndex}
       onChangeMarkdown={slideStudio.setMarkdown}
       onUpdateSettings={slideStudio.updateSettings}
+      onUpdateSlideConfig={slideStudio.updateSlideConfig}
+      onSetSlideImage={slideStudio.setSlideImage}
+      onClearSlideImage={slideStudio.clearSlideImage}
       onResetDeck={() => {
         slideStudio.resetDeck();
         notify('Deck reset to starter template', 'info');

@@ -2,6 +2,28 @@ export type AspectRatioKey = '16:9' | '4:5' | '9:16';
 
 export type BackgroundPreset = 'matte-dark' | 'pink-glow' | 'dark-grid';
 
+export type SlideLayoutMode = 'text' | 'split' | 'full-image';
+
+export type SplitImagePosition = 'top' | 'bottom' | 'left' | 'right';
+
+export type FullImageFit = 'fit' | 'fill';
+
+export interface SlideConfig {
+  layout: SlideLayoutMode;
+  splitPosition: SplitImagePosition;
+  imageFit: FullImageFit;
+  imageId: string | null;
+  imageName: string | null;
+}
+
+export const DEFAULT_SLIDE_CONFIG: SlideConfig = {
+  layout: 'text',
+  splitPosition: 'right',
+  imageFit: 'fit',
+  imageId: null,
+  imageName: null,
+};
+
 export interface AspectRatioSpec {
   key: AspectRatioKey;
   label: string;
@@ -59,6 +81,7 @@ export interface SlideSettings {
 export interface SlideStudioState {
   markdown: string;
   settings: SlideSettings;
+  slideConfigs?: Record<number, SlideConfig>;
 }
 
 export const DEFAULT_SLIDE_MARKDOWN = `Make *sharp* slides from plain text
@@ -88,4 +111,5 @@ export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
 export const DEFAULT_SLIDE_STUDIO_STATE: SlideStudioState = {
   markdown: DEFAULT_SLIDE_MARKDOWN,
   settings: DEFAULT_SLIDE_SETTINGS,
+  slideConfigs: {},
 };

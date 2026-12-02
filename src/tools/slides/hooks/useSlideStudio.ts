@@ -1,12 +1,44 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STORAGE_KEYS, readLocalStorage, writeLocalStorage } from '../../../lib/storage';
 import {
+  DEFAULT_SLIDE_CONFIG,
   DEFAULT_SLIDE_SETTINGS,
   DEFAULT_SLIDE_STUDIO_STATE,
+  type SlideConfig,
   type SlideSettings,
   type SlideStudioState,
 } from '../types';
 import { parseDeck } from '../utils/parseDeck';
+import {
+  clearAllSlideImageBlobs,
+  deleteSlideImageBlob,
+  getSlideImageBlob,
+  putSlideImageBlob,
+} from '../utils/slideImageDb';
+
+function sanitizeSlideConfig(raw: unknown): SlideConfig {
+  if (typeof raw !== 'object' || raw === null) {
+    return DEFAULT_SLIDE_CONFIG;
+  }
+  const c = raw as Partial<SlideConfig>;
+  return {
+    layout:
+      c.layout === 'text' || c.layout === 'split' || c.layout === 'full-image'
+        ? c.layout
+        : DEFAULT_SLIDE_CONFIG.layout,
+    splitPosition:
+      c.splitPosition === 'top' ||
+      c.splitPosition === 'bottom' ||
+      c.splitPosition === 'left' ||
+      c.splitPosition === 'right'
+        ? c.splitPosition
+        : DEFAULT_SLIDE_CONFIG.splitPosition,
+    imageFit:
+      c.imageFit === 'fit' || c.imageFit === 'fill' ? c.imageFit : DEFAULT_SLIDE_CONFIG.imageFit,
+    imageId: typeof c.imageId === 'string' ? c.imageId : null,
+    imageName: typeof c.imageName === 'string' ? c.imageName : null,
+  };
+}
 
 function sanitizeLoadedState(raw: unknown): SlideStudioState {
   if (typeof raw !== 'object' || raw === null) {
@@ -18,6 +50,16 @@ function sanitizeLoadedState(raw: unknown): SlideStudioState {
       ? candidate.markdown
       : DEFAULT_SLIDE_STUDIO_STATE.markdown;
   const rawSettings = candidate.settings ?? DEFAULT_SLIDE_SETTINGS;
+
+  const slideConfigs: Record<number, SlideConfig> = {};
+  if (candidate.slideConfigs && typeof candidate.slideConfigs === 'object') {
+    for (const [key, value] of Object.entries(candidate.slideConfigs)) {
+      const idx = Number.parseInt(key, 10);
+      if (!Number.isNaN(idx) && idx >= 0) {
+        slideConfigs[idx] = sanitizeSlideConfig(value);
+      }
+    }
+  }
 
   return {
     markdown,
@@ -51,6 +93,7 @@ function sanitizeLoadedState(raw: unknown): SlideStudioState {
           ? rawSettings.watermarkText
           : DEFAULT_SLIDE_SETTINGS.watermarkText,
     },
+    slideConfigs,
   };
 }
 
@@ -59,10 +102,54 @@ export function useSlideStudio() {
     sanitizeLoadedState(readLocalStorage(STORAGE_KEYS.SLIDES_STATE, DEFAULT_SLIDE_STUDIO_STATE)),
   );
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+  const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+
+  // Track all created object URLs for clean revocation
+  const urlMapRef = useRef<Map<string, string>>(new Map());
 
   useEffect(() => {
     writeLocalStorage(STORAGE_KEYS.SLIDES_STATE, state);
   }, [state]);
+
+  // Hydrate persisted IndexedDB blobs into object URLs
+  useEffect(() => {
+    const configs = state.slideConfigs ?? {};
+    const neededIds = new Set<string>();
+    for (const cfg of Object.values(configs)) {
+      if (cfg.imageId) neededIds.add(cfg.imageId);
+    }
+
+    let cancelled = false;
+
+    for (const imageId of neededIds) {
+      if (urlMapRef.current.has(imageId)) continue;
+      void getSlideImageBlob(imageId)
+        .then((blob) => {
+          if (cancelled || !blob) return;
+          if (urlMapRef.current.has(imageId)) return;
+          const url = URL.createObjectURL(blob);
+          urlMapRef.current.set(imageId, url);
+          setImageUrls((prev) => ({ ...prev, [imageId]: url }));
+        })
+        .catch(() => {
+          // Ignore missing IndexedDB entries gracefully
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.slideConfigs]);
+
+  // Revoke all object URLs on unmount
+  useEffect(() => {
+    return () => {
+      for (const url of urlMapRef.current.values()) {
+        URL.revokeObjectURL(url);
+      }
+      urlMapRef.current.clear();
+    };
+  }, []);
 
   const slides = useMemo(() => parseDeck(state.markdown), [state.markdown]);
 
@@ -72,6 +159,11 @@ export function useSlideStudio() {
       setActiveSlideIndex(Math.max(0, slides.length - 1));
     }
   }, [activeSlideIndex, slides.length]);
+
+  const getSlideConfig = useCallback(
+    (index: number): SlideConfig => state.slideConfigs?.[index] ?? DEFAULT_SLIDE_CONFIG,
+    [state.slideConfigs],
+  );
 
   const setMarkdown = useCallback((markdown: string) => {
     setState((prev) => ({ ...prev, markdown }));
@@ -84,7 +176,104 @@ export function useSlideStudio() {
     }));
   }, []);
 
+  const updateSlideConfig = useCallback((slideIndex: number, patch: Partial<SlideConfig>) => {
+    setState((prev) => {
+      const existing = prev.slideConfigs?.[slideIndex] ?? DEFAULT_SLIDE_CONFIG;
+      return {
+        ...prev,
+        slideConfigs: {
+          ...prev.slideConfigs,
+          [slideIndex]: { ...existing, ...patch },
+        },
+      };
+    });
+  }, []);
+
+  const setSlideImage = useCallback(async (slideIndex: number, file: File): Promise<void> => {
+    if (!file.type.startsWith('image/')) {
+      throw new Error('Please drop or paste an image file');
+    }
+
+    const imageId = `slide-img-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    await putSlideImageBlob(imageId, file);
+
+    const objectUrl = URL.createObjectURL(file);
+    urlMapRef.current.set(imageId, objectUrl);
+    setImageUrls((prev) => ({ ...prev, [imageId]: objectUrl }));
+
+    let previousImageId: string | null = null;
+    setState((prev) => {
+      const existing = prev.slideConfigs?.[slideIndex] ?? DEFAULT_SLIDE_CONFIG;
+      previousImageId = existing.imageId;
+      return {
+        ...prev,
+        slideConfigs: {
+          ...prev.slideConfigs,
+          [slideIndex]: {
+            ...existing,
+            layout: existing.layout === 'text' ? 'split' : existing.layout,
+            imageId,
+            imageName: file.name || 'pasted-image.png',
+          },
+        },
+      };
+    });
+
+    if (previousImageId) {
+      const oldUrl = urlMapRef.current.get(previousImageId);
+      if (oldUrl) {
+        URL.revokeObjectURL(oldUrl);
+        urlMapRef.current.delete(previousImageId);
+      }
+      setImageUrls((prev) => {
+        const next = { ...prev };
+        delete next[previousImageId as string];
+        return next;
+      });
+      void deleteSlideImageBlob(previousImageId).catch(() => {});
+    }
+  }, []);
+
+  const clearSlideImage = useCallback((slideIndex: number) => {
+    let removedId: string | null = null;
+    setState((prev) => {
+      const existing = prev.slideConfigs?.[slideIndex] ?? DEFAULT_SLIDE_CONFIG;
+      removedId = existing.imageId;
+      return {
+        ...prev,
+        slideConfigs: {
+          ...prev.slideConfigs,
+          [slideIndex]: {
+            ...existing,
+            imageId: null,
+            imageName: null,
+          },
+        },
+      };
+    });
+
+    if (removedId) {
+      const oldUrl = urlMapRef.current.get(removedId);
+      if (oldUrl) {
+        URL.revokeObjectURL(oldUrl);
+        urlMapRef.current.delete(removedId);
+      }
+      setImageUrls((prev) => {
+        const next = { ...prev };
+        delete next[removedId as string];
+        return next;
+      });
+      void deleteSlideImageBlob(removedId).catch(() => {});
+    }
+  }, []);
+
   const resetDeck = useCallback(() => {
+    for (const url of urlMapRef.current.values()) {
+      URL.revokeObjectURL(url);
+    }
+    urlMapRef.current.clear();
+    setImageUrls({});
+    void clearAllSlideImageBlobs().catch(() => {});
     setState(DEFAULT_SLIDE_STUDIO_STATE);
     setActiveSlideIndex(0);
   }, []);
@@ -98,9 +287,14 @@ export function useSlideStudio() {
     state,
     slides,
     activeSlideIndex,
+    imageUrls,
     setActiveSlideIndex,
+    getSlideConfig,
     setMarkdown,
     updateSettings,
+    updateSlideConfig,
+    setSlideImage,
+    clearSlideImage,
     resetDeck,
     replaceState,
   };

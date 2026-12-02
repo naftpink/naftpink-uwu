@@ -1,11 +1,19 @@
 import { Eye, FileText, SlidersHorizontal } from 'lucide-react';
-import { type Ref, useCallback, useImperativeHandle, useRef, useState } from 'react';
+import {
+  type ChangeEvent,
+  type Ref,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 import { MarkdownDeckEditor } from './components/MarkdownDeckEditor';
 import { SlideCanvas } from './components/SlideCanvas';
 import { SlideControls } from './components/SlideControls';
 import { SlidePreviewStage } from './components/SlidePreviewStage';
-import type { SlideData, SlideSettings, SlideStudioState } from './types';
+import type { SlideConfig, SlideData, SlideSettings, SlideStudioState } from './types';
 import { exportAllSlidesZip, exportSingleSlidePng } from './utils/exportSlides';
 
 export interface SlideStudioHandle {
@@ -17,9 +25,14 @@ interface SlideStudioProps {
   state: SlideStudioState;
   slides: SlideData[];
   activeSlideIndex: number;
+  imageUrls: Record<string, string>;
+  getSlideConfig: (index: number) => SlideConfig;
   onSelectSlide: (index: number) => void;
   onChangeMarkdown: (markdown: string) => void;
   onUpdateSettings: (patch: Partial<SlideSettings>) => void;
+  onUpdateSlideConfig: (slideIndex: number, patch: Partial<SlideConfig>) => void;
+  onSetSlideImage: (slideIndex: number, file: File) => Promise<void>;
+  onClearSlideImage: (slideIndex: number) => void;
   onResetDeck: () => void;
   onNotify: (text: string, tone?: 'success' | 'error' | 'info') => void;
   studioRef?: Ref<SlideStudioHandle>;
@@ -31,9 +44,14 @@ export function SlideStudio({
   state,
   slides,
   activeSlideIndex,
+  imageUrls,
+  getSlideConfig,
   onSelectSlide,
   onChangeMarkdown,
   onUpdateSettings,
+  onUpdateSlideConfig,
+  onSetSlideImage,
+  onClearSlideImage,
   onResetDeck,
   onNotify,
   studioRef,
@@ -44,6 +62,42 @@ export function SlideStudio({
   const [exportSlideIndex, setExportSlideIndex] = useState<number>(activeSlideIndex);
 
   const exportNodeRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAttachImage = useCallback(
+    async (file: File) => {
+      try {
+        await onSetSlideImage(activeSlideIndex, file);
+        onNotify(`Attached image to slide ${activeSlideIndex + 1}`, 'success');
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : 'Failed to attach image';
+        onNotify(msg, 'error');
+      }
+    },
+    [activeSlideIndex, onNotify, onSetSlideImage],
+  );
+
+  // Global Cmd+V / Ctrl+V image paste into the active slide (text paste continues normally)
+  useEffect(() => {
+    const handlePaste = (event: ClipboardEvent) => {
+      const items = event.clipboardData?.items;
+      if (!items) return;
+
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            event.preventDefault();
+            void handleAttachImage(file);
+            return;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [handleAttachImage]);
 
   const handleExportPng = useCallback(async () => {
     if (exportingMode !== 'idle') return;
@@ -103,7 +157,20 @@ export function SlideStudio({
     [handleExportPng, handleExportZip],
   );
 
+  const handleFileInputChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (file) {
+      void handleAttachImage(file);
+    }
+  };
+
+  const activeConfig = getSlideConfig(activeSlideIndex);
+  const activeImageUrl = activeConfig.imageId ? (imageUrls[activeConfig.imageId] ?? null) : null;
+
   const exportSlide = slides[exportSlideIndex] ?? slides[activeSlideIndex] ?? slides[0];
+  const exportConfig = getSlideConfig(exportSlide?.index ?? activeSlideIndex);
+  const exportImageUrl = exportConfig.imageId ? (imageUrls[exportConfig.imageId] ?? null) : null;
 
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
@@ -126,7 +193,7 @@ export function SlideStudio({
               className={[
                 'flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer',
                 active
-                  ? 'border-[#FF2E7E] text-[#F8FAFC] bg-[#0B0E14]/40'
+                  ? 'border-[#FF2E7E] text-[#F8FAFC]'
                   : 'border-transparent text-[#94A3B8] hover:text-[#F8FAFC]',
               ].join(' ')}
             >
@@ -166,11 +233,19 @@ export function SlideStudio({
           {/* Visual & Export Controls */}
           <div
             className={[
-              'lg:border-t border-[#1E2433] lg:max-h-[48%] overflow-y-auto',
+              'lg:border-t border-[#1E2433] lg:max-h-[54%] overflow-y-auto',
               mobileTab === 'editor' ? 'hidden lg:block' : 'block flex-1 lg:flex-none',
             ].join(' ')}
           >
             <SlideControls
+              activeSlideNumber={activeSlideIndex + 1}
+              slideConfig={activeConfig}
+              onUpdateSlideConfig={(patch) => onUpdateSlideConfig(activeSlideIndex, patch)}
+              onUploadSlideImageClick={() => fileInputRef.current?.click()}
+              onClearSlideImage={() => {
+                onClearSlideImage(activeSlideIndex);
+                onNotify(`Removed image from slide ${activeSlideIndex + 1}`, 'info');
+              }}
               settings={state.settings}
               onUpdateSettings={onUpdateSettings}
               onExportPng={handleExportPng}
@@ -192,11 +267,24 @@ export function SlideStudio({
           <SlidePreviewStage
             slides={slides}
             activeSlideIndex={activeSlideIndex}
+            activeSlideConfig={activeConfig}
+            activeImageUrl={activeImageUrl}
             onSelectSlide={onSelectSlide}
+            onDropImage={(file) => {
+              void handleAttachImage(file);
+            }}
             settings={state.settings}
           />
         </section>
       </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleFileInputChange}
+      />
 
       {/*
         Dedicated 1:1 native export stage (NO CSS transform: scale).
@@ -218,6 +306,8 @@ export function SlideStudio({
             slide={exportSlide}
             totalSlides={slides.length}
             settings={state.settings}
+            slideConfig={exportConfig}
+            imageUrl={exportImageUrl}
           />
         </div>
       ) : null}

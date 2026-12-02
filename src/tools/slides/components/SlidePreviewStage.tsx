@@ -1,24 +1,31 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ImagePlus } from 'lucide-react';
+import { type DragEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
-import { ASPECT_RATIOS, type SlideData, type SlideSettings } from '../types';
+import { ASPECT_RATIOS, type SlideConfig, type SlideData, type SlideSettings } from '../types';
 import { SlideCanvas } from './SlideCanvas';
 
 interface SlidePreviewStageProps {
   slides: SlideData[];
   activeSlideIndex: number;
+  activeSlideConfig: SlideConfig;
+  activeImageUrl: string | null;
   onSelectSlide: (index: number) => void;
+  onDropImage: (file: File) => void;
   settings: SlideSettings;
 }
 
 export function SlidePreviewStage({
   slides,
   activeSlideIndex,
+  activeSlideConfig,
+  activeImageUrl,
   onSelectSlide,
+  onDropImage,
   settings,
 }: SlidePreviewStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
+  const [isDragging, setIsDragging] = useState(false);
 
   const spec = ASPECT_RATIOS[settings.aspectRatio];
   const activeSlide = slides[activeSlideIndex] ?? slides[0];
@@ -60,6 +67,25 @@ export function SlidePreviewStage({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeSlideIndex, slides.length, onSelectSlide]);
 
+  const handleDragOver = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setIsDragging(false);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files?.[0];
+    if (file) {
+      onDropImage(file);
+    }
+  };
+
   const padding = 40;
   const availWidth = Math.max(0, stageSize.width - padding);
   const availHeight = Math.max(0, stageSize.height - padding);
@@ -72,7 +98,12 @@ export function SlidePreviewStage({
   const scaledHeight = Math.round(spec.height * scale);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 uwu-stage-dots">
+    <div
+      className="flex flex-col flex-1 min-h-0 uwu-stage-dots relative"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       {/* Auto-fit scaled preview viewport */}
       <div
         ref={stageRef}
@@ -96,8 +127,21 @@ export function SlidePreviewStage({
                 pointerEvents: 'none',
               }}
             >
-              <SlideCanvas slide={activeSlide} totalSlides={slides.length} settings={settings} />
+              <SlideCanvas
+                slide={activeSlide}
+                totalSlides={slides.length}
+                settings={settings}
+                slideConfig={activeSlideConfig}
+                imageUrl={activeImageUrl}
+              />
             </div>
+          </div>
+        ) : null}
+
+        {isDragging ? (
+          <div className="absolute inset-4 rounded-lg border border-[#FF2E7E] bg-[#0B0E14]/85 backdrop-blur-[2px] flex items-center justify-center gap-2 text-xs font-medium text-[#F8FAFC] pointer-events-none">
+            <ImagePlus className="w-4 h-4 text-[#FF2E7E]" />
+            <span>Drop image onto Slide {activeSlideIndex + 1}</span>
           </div>
         ) : null}
       </div>
@@ -149,6 +193,8 @@ export function SlidePreviewStage({
         </div>
 
         <div className="flex items-center gap-2 font-mono tabular-nums text-[11px] text-[#64748B]">
+          <span>{activeSlideConfig.layout}</span>
+          <span className="text-[#1E2433]">·</span>
           <span>{spec.dimensionsLabel}</span>
           <span className="text-[#1E2433]">·</span>
           <span>{Math.round(scale * 100)}%</span>
