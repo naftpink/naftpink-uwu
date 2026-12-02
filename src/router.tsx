@@ -28,6 +28,9 @@ function SlidesRoutePage() {
       getSlideConfig={slideStudio.getSlideConfig}
       onSelectSlide={slideStudio.setActiveSlideIndex}
       onChangeMarkdown={slideStudio.setMarkdown}
+      onUpdateSlideText={slideStudio.updateSlideText}
+      onAddSlide={slideStudio.addSlide}
+      onDeleteSlide={slideStudio.deleteSlide}
       onUpdateSettings={slideStudio.updateSettings}
       onUpdateSlideConfig={slideStudio.updateSlideConfig}
       onSetSlideImage={slideStudio.setSlideImage}

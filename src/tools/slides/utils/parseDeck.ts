@@ -112,3 +112,36 @@ export function getSlideIndexFromCursor(markdown: string, cursorOffset: number):
   const matches = beforeCursor.match(/^[ \t]*---[ \t]*$/gm);
   return matches ? matches.length : 0;
 }
+
+/**
+ * Updates a single slide block (headline + optional subtitle) inside the `---`-delimited deck markdown.
+ */
+export function updateSlideInMarkdown(
+  markdown: string,
+  slideIndex: number,
+  headline: string,
+  subtitle: string,
+): string {
+  const normalized = markdown.replace(/\r\n/g, '\n');
+  const blocks = normalized.split(/^[ \t]*---[ \t]*$/m);
+  if (slideIndex < 0 || slideIndex >= blocks.length) return markdown;
+
+  const cleanHeadline = headline.replace(/\r?\n/g, ' ').trim();
+  const cleanSubtitle = subtitle.replace(/\r\n/g, '\n').trim();
+  blocks[slideIndex] = cleanSubtitle ? `${cleanHeadline}\n${cleanSubtitle}` : cleanHeadline;
+
+  return blocks.map((b) => b.trim()).join('\n---\n');
+}
+
+/**
+ * Removes a slide block by index (keeps at least 1 slide).
+ */
+export function removeSlideFromMarkdown(markdown: string, slideIndex: number): string {
+  const normalized = markdown.replace(/\r\n/g, '\n');
+  const blocks = normalized.split(/^[ \t]*---[ \t]*$/m);
+  if (blocks.length <= 1 || slideIndex < 0 || slideIndex >= blocks.length) {
+    return markdown;
+  }
+  blocks.splice(slideIndex, 1);
+  return blocks.map((b) => b.trim()).join('\n---\n');
+}

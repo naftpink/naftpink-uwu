@@ -1,4 +1,12 @@
-import { Eye, FileText, SlidersHorizontal } from 'lucide-react';
+import {
+  Download,
+  Eye,
+  FileText,
+  FolderArchive,
+  Layers,
+  Loader2,
+  SlidersHorizontal,
+} from 'lucide-react';
 import {
   type ChangeEvent,
   type Ref,
@@ -9,7 +17,9 @@ import {
   useState,
 } from 'react';
 import { flushSync } from 'react-dom';
+import { Button } from '../../components/ui/Button';
 import { MarkdownDeckEditor } from './components/MarkdownDeckEditor';
+import { SingleSlideEditor } from './components/SingleSlideEditor';
 import { SlideCanvas } from './components/SlideCanvas';
 import { SlideControls } from './components/SlideControls';
 import { SlidePreviewStage } from './components/SlidePreviewStage';
@@ -29,6 +39,9 @@ interface SlideStudioProps {
   getSlideConfig: (index: number) => SlideConfig;
   onSelectSlide: (index: number) => void;
   onChangeMarkdown: (markdown: string) => void;
+  onUpdateSlideText: (slideIndex: number, headline: string, subtitle: string) => void;
+  onAddSlide: () => void;
+  onDeleteSlide: (slideIndex: number) => void;
   onUpdateSettings: (patch: Partial<SlideSettings>) => void;
   onUpdateSlideConfig: (slideIndex: number, patch: Partial<SlideConfig>) => void;
   onSetSlideImage: (slideIndex: number, file: File) => Promise<void>;
@@ -38,7 +51,8 @@ interface SlideStudioProps {
   studioRef?: Ref<SlideStudioHandle>;
 }
 
-type MobileTab = 'preview' | 'editor' | 'controls';
+type InspectorTab = 'slide' | 'deck' | 'style';
+type MobileTab = 'preview' | 'editor';
 
 export function SlideStudio({
   state,
@@ -48,6 +62,9 @@ export function SlideStudio({
   getSlideConfig,
   onSelectSlide,
   onChangeMarkdown,
+  onUpdateSlideText,
+  onAddSlide,
+  onDeleteSlide,
   onUpdateSettings,
   onUpdateSlideConfig,
   onSetSlideImage,
@@ -56,6 +73,7 @@ export function SlideStudio({
   onNotify,
   studioRef,
 }: SlideStudioProps) {
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>('slide');
   const [mobileTab, setMobileTab] = useState<MobileTab>('preview');
   const [exportingMode, setExportingMode] = useState<'idle' | 'png' | 'zip'>('idle');
   const [zipProgress, setZipProgress] = useState<string | null>(null);
@@ -165,22 +183,23 @@ export function SlideStudio({
     }
   };
 
+  const activeSlide = slides[activeSlideIndex] ?? slides[0];
   const activeConfig = getSlideConfig(activeSlideIndex);
   const activeImageUrl = activeConfig.imageId ? (imageUrls[activeConfig.imageId] ?? null) : null;
 
-  const exportSlide = slides[exportSlideIndex] ?? slides[activeSlideIndex] ?? slides[0];
+  const exportSlide = slides[exportSlideIndex] ?? activeSlide;
   const exportConfig = getSlideConfig(exportSlide?.index ?? activeSlideIndex);
   const exportImageUrl = exportConfig.imageId ? (imageUrls[exportConfig.imageId] ?? null) : null;
+  const isBusy = exportingMode !== 'idle';
 
   return (
     <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-      {/* Mobile-only pane switcher */}
-      <div className="lg:hidden grid grid-cols-3 border-b border-[#1E2433] bg-[#131720] shrink-0">
+      {/* Mobile-only Preview / Edit toggle */}
+      <div className="lg:hidden grid grid-cols-2 border-b border-[#1E2433] bg-[#131720] shrink-0">
         {(
           [
             { id: 'preview', label: 'Preview', icon: Eye },
-            { id: 'editor', label: 'Markdown', icon: FileText },
-            { id: 'controls', label: 'Style & Export', icon: SlidersHorizontal },
+            { id: 'editor', label: 'Edit & Style', icon: SlidersHorizontal },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -206,53 +225,111 @@ export function SlideStudio({
 
       {/* Main Split-Pane Workspace */}
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
-        {/* Left Pane: Markdown Editor + Visual Controls */}
+        {/* Left Pane: Paginated Tabs (Slide / Deck / Style) + Sticky Export Footer */}
         <section
-          aria-label="Deck Editor and Controls"
+          aria-label="Deck Editor and Settings"
           className={[
-            'lg:w-[400px] xl:w-[440px] shrink-0 flex-col min-h-0 lg:border-r border-[#1E2433] bg-[#131720]',
+            'lg:w-[360px] xl:w-[390px] shrink-0 flex-col min-h-0 lg:border-r border-[#1E2433] bg-[#131720]',
             mobileTab === 'preview' ? 'hidden lg:flex' : 'flex flex-1 lg:flex-none',
           ].join(' ')}
         >
-          {/* Markdown Editor */}
-          <div
-            className={[
-              'min-h-0 flex-col',
-              mobileTab === 'controls' ? 'hidden lg:flex lg:flex-1' : 'flex flex-1',
-            ].join(' ')}
-          >
-            <MarkdownDeckEditor
-              markdown={state.markdown}
-              slideCount={slides.length}
-              onChange={onChangeMarkdown}
-              onCursorSlideChange={onSelectSlide}
-              onReset={onResetDeck}
-            />
+          {/* Inspector Page Tabs */}
+          <div className="grid grid-cols-3 border-b border-[#1E2433] bg-[#131720] shrink-0">
+            {(
+              [
+                { id: 'slide', label: 'Slide', icon: Layers },
+                { id: 'deck', label: 'Deck', icon: FileText },
+                { id: 'style', label: 'Style', icon: SlidersHorizontal },
+              ] as const
+            ).map((tab) => {
+              const Icon = tab.icon;
+              const active = inspectorTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setInspectorTab(tab.id)}
+                  className={[
+                    'flex items-center justify-center gap-1.5 h-10 text-xs font-medium border-b-2 transition-colors cursor-pointer',
+                    active
+                      ? 'border-[#FF2E7E] text-[#F8FAFC] bg-[#0B0E14]/35'
+                      : 'border-transparent text-[#94A3B8] hover:text-[#F8FAFC]',
+                  ].join(' ')}
+                >
+                  <Icon
+                    className={['w-3.5 h-3.5', active ? 'text-[#FF2E7E]' : 'text-[#64748B]'].join(
+                      ' ',
+                    )}
+                  />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* Visual & Export Controls */}
-          <div
-            className={[
-              'lg:border-t border-[#1E2433] lg:max-h-[54%] overflow-y-auto',
-              mobileTab === 'editor' ? 'hidden lg:block' : 'block flex-1 lg:flex-none',
-            ].join(' ')}
-          >
-            <SlideControls
-              activeSlideNumber={activeSlideIndex + 1}
-              slideConfig={activeConfig}
-              onUpdateSlideConfig={(patch) => onUpdateSlideConfig(activeSlideIndex, patch)}
-              onUploadSlideImageClick={() => fileInputRef.current?.click()}
-              onClearSlideImage={() => {
-                onClearSlideImage(activeSlideIndex);
-                onNotify(`Removed image from slide ${activeSlideIndex + 1}`, 'info');
-              }}
-              settings={state.settings}
-              onUpdateSettings={onUpdateSettings}
-              onExportPng={handleExportPng}
-              onExportZip={handleExportZip}
-              exportingMode={exportingMode}
-              zipProgress={zipProgress}
-            />
+          {/* Active Inspector Page Content */}
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            {inspectorTab === 'slide' && activeSlide ? (
+              <SingleSlideEditor
+                slide={activeSlide}
+                slideCount={slides.length}
+                slideConfig={activeConfig}
+                onSelectSlide={onSelectSlide}
+                onAddSlide={onAddSlide}
+                onDeleteSlide={() => onDeleteSlide(activeSlideIndex)}
+                onUpdateText={(headline, subtitle) =>
+                  onUpdateSlideText(activeSlideIndex, headline, subtitle)
+                }
+                onUpdateConfig={(patch) => onUpdateSlideConfig(activeSlideIndex, patch)}
+                onUploadImageClick={() => fileInputRef.current?.click()}
+                onClearImage={() => {
+                  onClearSlideImage(activeSlideIndex);
+                  onNotify(`Removed image from slide ${activeSlideIndex + 1}`, 'info');
+                }}
+              />
+            ) : inspectorTab === 'deck' ? (
+              <MarkdownDeckEditor
+                markdown={state.markdown}
+                slideCount={slides.length}
+                onChange={onChangeMarkdown}
+                onCursorSlideChange={onSelectSlide}
+                onReset={onResetDeck}
+              />
+            ) : (
+              <SlideControls settings={state.settings} onUpdateSettings={onUpdateSettings} />
+            )}
+          </div>
+
+          {/* Sticky Export Footer */}
+          <div className="shrink-0 p-3 border-t border-[#1E2433] bg-[#131720] grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              onClick={handleExportPng}
+              disabled={isBusy}
+              className="justify-center"
+            >
+              {exportingMode === 'png' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Download className="w-3.5 h-3.5 text-[#94A3B8]" />
+              )}
+              <span>{exportingMode === 'png' ? 'Rendering…' : 'Download PNG'}</span>
+            </Button>
+            <Button
+              variant="primary"
+              onClick={handleExportZip}
+              disabled={isBusy}
+              className="justify-center"
+            >
+              {exportingMode === 'zip' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <FolderArchive className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {exportingMode === 'zip' ? (zipProgress ?? 'Zipping…') : 'Export All (.ZIP)'}
+              </span>
+            </Button>
           </div>
         </section>
 

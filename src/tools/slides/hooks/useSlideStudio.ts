@@ -8,7 +8,7 @@ import {
   type SlideSettings,
   type SlideStudioState,
 } from '../types';
-import { parseDeck } from '../utils/parseDeck';
+import { parseDeck, removeSlideFromMarkdown, updateSlideInMarkdown } from '../utils/parseDeck';
 import {
   clearAllSlideImageBlobs,
   deleteSlideImageBlob,
@@ -169,6 +169,70 @@ export function useSlideStudio() {
     setState((prev) => ({ ...prev, markdown }));
   }, []);
 
+  const updateSlideText = useCallback((slideIndex: number, headline: string, subtitle: string) => {
+    setState((prev) => ({
+      ...prev,
+      markdown: updateSlideInMarkdown(prev.markdown, slideIndex, headline, subtitle),
+    }));
+  }, []);
+
+  const addSlide = useCallback(() => {
+    let nextIndex = 0;
+    setState((prev) => {
+      const currentCount = parseDeck(prev.markdown).length;
+      nextIndex = currentCount;
+      const trimmedEnd = prev.markdown.trimEnd();
+      return {
+        ...prev,
+        markdown: `${trimmedEnd}\n---\nNew *highlighted* slide\nOptional caption below`,
+      };
+    });
+    setActiveSlideIndex(nextIndex);
+  }, []);
+
+  const deleteSlide = useCallback((slideIndex: number) => {
+    let removedImageId: string | null = null;
+    setState((prev) => {
+      const currentSlides = parseDeck(prev.markdown);
+      if (currentSlides.length <= 1) return prev;
+
+      const nextMarkdown = removeSlideFromMarkdown(prev.markdown, slideIndex);
+      const nextConfigs: Record<number, SlideConfig> = {};
+      for (const [key, cfg] of Object.entries(prev.slideConfigs ?? {})) {
+        const idx = Number.parseInt(key, 10);
+        if (idx === slideIndex) {
+          removedImageId = cfg.imageId;
+        } else if (idx < slideIndex) {
+          nextConfigs[idx] = cfg;
+        } else {
+          nextConfigs[idx - 1] = cfg;
+        }
+      }
+
+      return {
+        ...prev,
+        markdown: nextMarkdown,
+        slideConfigs: nextConfigs,
+      };
+    });
+
+    if (removedImageId) {
+      const oldUrl = urlMapRef.current.get(removedImageId);
+      if (oldUrl) {
+        URL.revokeObjectURL(oldUrl);
+        urlMapRef.current.delete(removedImageId);
+      }
+      setImageUrls((prev) => {
+        const next = { ...prev };
+        delete next[removedImageId as string];
+        return next;
+      });
+      void deleteSlideImageBlob(removedImageId).catch(() => {});
+    }
+
+    setActiveSlideIndex((prev) => Math.max(0, Math.min(prev, slideIndex - 1)));
+  }, []);
+
   const updateSettings = useCallback((patch: Partial<SlideSettings>) => {
     setState((prev) => ({
       ...prev,
@@ -291,6 +355,9 @@ export function useSlideStudio() {
     setActiveSlideIndex,
     getSlideConfig,
     setMarkdown,
+    updateSlideText,
+    addSlide,
+    deleteSlide,
     updateSettings,
     updateSlideConfig,
     setSlideImage,
