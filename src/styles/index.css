@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --color-uwu-bg: #0b0e14;
+  --color-uwu-panel: #131720;
+  --color-uwu-border: #1e2433;
+  --color-uwu-text: #f8fafc;
+  --color-uwu-muted: #94a3b8;
+  --color-uwu-accent: #ff2e7e;
+  --font-sans: "Inter", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    background-color: #0b0e14;
+    color: #f8fafc;
+    font-family: var(--font-sans);
+  }
+
+  * {
+    border-color: #1e2433;
+  }
+
+  /* Subtle dark scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #0b0e14;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #1e2433;
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2c3549;
+  }
+}

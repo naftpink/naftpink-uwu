@@ -1,0 +1,111 @@
+import {
+  Navigate,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  redirect,
+} from '@tanstack/react-router';
+import { RootLayout } from './components/layout/RootLayout';
+import { useUwu } from './context/UwuContext';
+import { STORAGE_KEYS, readLocalStorage } from './lib/storage';
+import { OptimizerStudio } from './tools/optimizer/OptimizerStudio';
+import { ScreenshotStudio } from './tools/screenshot/ScreenshotStudio';
+import { SlideStudio } from './tools/slides/SlideStudio';
+import { getToolPathById, isValidToolId } from './types/app';
+
+function SlidesRoutePage() {
+  const { slideStudio, slideStudioRef, notify } = useUwu();
+  return (
+    <SlideStudio
+      studioRef={slideStudioRef}
+      state={slideStudio.state}
+      slides={slideStudio.slides}
+      activeSlideIndex={slideStudio.activeSlideIndex}
+      onSelectSlide={slideStudio.setActiveSlideIndex}
+      onChangeMarkdown={slideStudio.setMarkdown}
+      onUpdateSettings={slideStudio.updateSettings}
+      onResetDeck={() => {
+        slideStudio.resetDeck();
+        notify('Deck reset to starter template', 'info');
+      }}
+      onNotify={notify}
+    />
+  );
+}
+
+function ScreenshotRoutePage() {
+  const { screenshotTool, screenshotStudioRef, notify } = useUwu();
+  return (
+    <ScreenshotStudio
+      studioRef={screenshotStudioRef}
+      settings={screenshotTool.settings}
+      image={screenshotTool.image}
+      onUpdateSettings={screenshotTool.updateSettings}
+      onLoadImageFile={screenshotTool.loadImageFile}
+      onClearImage={screenshotTool.clearImage}
+      onNotify={notify}
+    />
+  );
+}
+
+function OptimizerRoutePage() {
+  const { imageOptimizer, optimizerStudioRef, notify } = useUwu();
+  return (
+    <OptimizerStudio
+      studioRef={optimizerStudioRef}
+      settings={imageOptimizer.settings}
+      items={imageOptimizer.items}
+      onUpdateSettings={imageOptimizer.updateSettings}
+      onAddFiles={imageOptimizer.addFiles}
+      onRemoveItem={imageOptimizer.removeItem}
+      onClearAll={imageOptimizer.clearAll}
+      onNotify={notify}
+    />
+  );
+}
+
+const rootRoute = createRootRoute({
+  component: RootLayout,
+  notFoundComponent: () => <Navigate to="/slides" replace />,
+});
+
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  beforeLoad: () => {
+    const saved = readLocalStorage<unknown>(STORAGE_KEYS.ACTIVE_TOOL, 'slides');
+    const target = isValidToolId(saved) ? getToolPathById(saved) : '/slides';
+    throw redirect({ to: target, replace: true });
+  },
+});
+
+const slidesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/slides',
+  component: SlidesRoutePage,
+});
+
+const screenshotRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/screenshot',
+  component: ScreenshotRoutePage,
+});
+
+const optimizerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/optimizer',
+  component: OptimizerRoutePage,
+});
+
+const routeTree = rootRoute.addChildren([indexRoute, slidesRoute, screenshotRoute, optimizerRoute]);
+
+export const router = createRouter({
+  routeTree,
+  defaultPreload: 'intent',
+});
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}

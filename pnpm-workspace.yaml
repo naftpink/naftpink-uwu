@@ -1,0 +1,7 @@
+onlyBuiltDependencies:
+  - "@biomejs/biome"
+ignoredBuiltDependencies:
+  - "core-js"
+allowBuilds:
+  '@biomejs/biome': true
+  core-js: true
