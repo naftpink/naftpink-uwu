@@ -1,4 +1,4 @@
-import { ClipboardPaste, Eye, ImagePlus, SlidersHorizontal } from 'lucide-react';
+import { Eye, ImagePlus, SlidersHorizontal } from 'lucide-react';
 import {
   type ChangeEvent,
   type DragEvent,
@@ -171,7 +171,7 @@ export function ScreenshotStudio({
   };
 
   const dims = image ? getMockupDimensions(image, settings) : null;
-  const padding = 32;
+  const padding = 40;
   const availWidth = Math.max(0, stageSize.width - padding);
   const availHeight = Math.max(0, stageSize.height - padding);
   const scale =
@@ -204,7 +204,7 @@ export function ScreenshotStudio({
               className={[
                 'flex items-center justify-center gap-1.5 py-2.5 text-xs font-medium border-b-2 transition-colors cursor-pointer',
                 active
-                  ? 'border-[#FF2E7E] text-[#F8FAFC] bg-[#0B0E14]/40'
+                  ? 'border-[#FF2E7E] text-[#F8FAFC]'
                   : 'border-transparent text-[#94A3B8] hover:text-[#F8FAFC]',
               ].join(' ')}
             >
@@ -221,7 +221,7 @@ export function ScreenshotStudio({
         <section
           aria-label="Mockup Controls"
           className={[
-            'lg:w-[340px] xl:w-[360px] shrink-0 flex-col min-h-0 lg:border-r border-[#1E2433] bg-[#131720]',
+            'lg:w-[300px] xl:w-[320px] shrink-0 flex-col min-h-0 lg:border-r border-[#1E2433] bg-[#131720]',
             mobileTab === 'preview' ? 'hidden lg:flex' : 'flex flex-1 lg:flex-none',
           ].join(' ')}
         >
@@ -241,17 +241,17 @@ export function ScreenshotStudio({
         <section
           aria-label="Mockup Preview"
           className={[
-            'flex-1 min-w-0 min-h-0 flex-col bg-[#0B0E14] relative',
+            'flex-1 min-w-0 min-h-0 flex-col uwu-stage-dots relative',
             mobileTab === 'preview' ? 'flex' : 'hidden lg:flex',
           ].join(' ')}
         >
           <div
             ref={stageRef}
-            className="flex-1 min-h-[260px] flex items-center justify-center overflow-hidden p-4 relative"
+            className="flex-1 min-h-[260px] flex items-center justify-center overflow-hidden p-5 relative"
           >
             {image && dims ? (
               <div
-                className="relative rounded-xl overflow-hidden border border-[#1E2433] shadow-[0_24px_80px_rgba(0,0,0,0.65)] shrink-0"
+                className="relative rounded-lg overflow-hidden ring-1 ring-white/10 shadow-[0_24px_64px_rgba(0,0,0,0.65)] shrink-0"
                 style={{
                   width: `${Math.round(dims.width * scale)}px`,
                   height: `${Math.round(dims.height * scale)}px`,
@@ -275,49 +275,48 @@ export function ScreenshotStudio({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className={[
-                  'w-full max-w-lg rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-colors cursor-pointer flex flex-col items-center gap-4',
+                  'w-full max-w-md rounded-lg border p-8 text-left transition-colors cursor-pointer bg-[#131720]/90',
                   isDragging
-                    ? 'border-[#FF2E7E] bg-[#FF2E7E]/10'
-                    : 'border-[#1E2433] bg-[#131720]/70 hover:border-[#FF2E7E]/60 hover:bg-[#131720]',
+                    ? 'border-[#FF2E7E] bg-[#131720]'
+                    : 'border-[#1E2433] hover:border-[#2f394f]',
                 ].join(' ')}
               >
-                <div className="w-12 h-12 rounded-xl bg-[#FF2E7E]/15 border border-[#FF2E7E]/40 flex items-center justify-center">
-                  <ImagePlus className="w-6 h-6 text-[#FF2E7E]" />
+                <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#1E2433]">
+                  <span className="text-sm font-medium text-[#F8FAFC]">
+                    Paste or drop a screenshot
+                  </span>
+                  <kbd className="px-1.5 py-0.5 rounded bg-[#0B0E14] border border-[#252D40] font-mono text-[11px] text-[#FF2E7E]">
+                    ⌘V
+                  </kbd>
                 </div>
-                <div className="space-y-1.5">
-                  <div className="text-sm font-semibold text-[#F8FAFC]">
-                    Drop a screenshot here, or click to browse
-                  </div>
-                  <div className="text-xs text-[#94A3B8]">
-                    Supports PNG, JPEG, WebP, and direct clipboard paste
-                  </div>
-                </div>
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0B0E14] border border-[#1E2433] font-mono text-[11px] text-[#94A3B8]">
-                  <ClipboardPaste className="w-3.5 h-3.5 text-[#FF2E7E]" />
-                  <span>Press ⌘V / Ctrl+V anywhere to paste</span>
+                <div className="pt-3.5 flex items-center justify-between gap-2 text-xs text-[#94A3B8]">
+                  <span>PNG, JPEG, or WebP · full 1:1 export</span>
+                  <span className="text-[#F8FAFC] underline decoration-[#FF2E7E]/60 underline-offset-4">
+                    Browse…
+                  </span>
                 </div>
               </button>
             )}
 
             {/* Drag overlay when an image is already loaded */}
             {isDragging && image ? (
-              <div className="absolute inset-3 rounded-xl border-2 border-dashed border-[#FF2E7E] bg-[#0B0E14]/85 backdrop-blur-xs flex flex-col items-center justify-center gap-2 pointer-events-none">
-                <ImagePlus className="w-8 h-8 text-[#FF2E7E]" />
-                <span className="text-sm font-medium text-[#F8FAFC]">
-                  Drop image to replace screenshot
+              <div className="absolute inset-4 rounded-lg border border-[#FF2E7E] bg-[#0B0E14]/85 backdrop-blur-[2px] flex items-center justify-center gap-2 pointer-events-none">
+                <ImagePlus className="w-4 h-4 text-[#FF2E7E]" />
+                <span className="text-xs font-medium text-[#F8FAFC]">
+                  Drop to replace screenshot
                 </span>
               </div>
             ) : null}
           </div>
 
           {/* Bottom status bar */}
-          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 bg-[#131720] border-t border-[#1E2433] font-mono text-[11px] text-[#94A3B8]">
+          <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 h-10 bg-[#131720] border-t border-[#1E2433] font-mono tabular-nums text-[11px] text-[#64748B]">
             <span>
-              {image ? `Source: ${image.width}×${image.height}` : 'Waiting for image (⌘V / Drop)'}
+              {image ? `Source ${image.width}×${image.height}` : 'Ready · ⌘V to paste clipboard'}
             </span>
             {dims ? (
               <span>
-                Output: {dims.width}×{dims.height} ({Math.round(scale * 100)}% fit)
+                Output {dims.width}×{dims.height} · {Math.round(scale * 100)}%
               </span>
             ) : null}
           </div>

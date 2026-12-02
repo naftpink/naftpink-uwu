@@ -1,4 +1,4 @@
-import { Download, FolderArchive, ImagePlus, Loader2, ShieldCheck, Trash2, X } from 'lucide-react';
+import { Download, FolderArchive, Loader2, Plus, Trash2, X } from 'lucide-react';
 import {
   type ChangeEvent,
   type DragEvent,
@@ -113,7 +113,7 @@ export function OptimizerStudio({
       onNotify('No valid image files detected', 'error');
     } else {
       onNotify(
-        `Queued ${added} ${added === 1 ? 'image' : 'images'} for EXIF strip & optimization`,
+        `Queued ${added} ${added === 1 ? 'image' : 'images'} (EXIF stripped via Canvas)`,
         'info',
       );
     }
@@ -154,22 +154,15 @@ export function OptimizerStudio({
       {/* Left Settings & Batch Actions Sidebar */}
       <section
         aria-label="Optimizer Settings"
-        className="lg:w-[340px] xl:w-[360px] shrink-0 bg-[#131720] border-b lg:border-b-0 lg:border-r border-[#1E2433] p-3.5 flex flex-col gap-4 overflow-y-auto"
+        className="lg:w-[300px] xl:w-[320px] shrink-0 bg-[#131720] border-b lg:border-b-0 lg:border-r border-[#1E2433] p-3.5 flex flex-col gap-4 overflow-y-auto"
       >
-        <div className="flex items-start gap-2.5 p-2.5 rounded-lg bg-[#0B0E14] border border-[#1E2433]">
-          <ShieldCheck className="w-4 h-4 text-[#FF2E7E] shrink-0 mt-0.5" />
-          <div className="space-y-0.5">
-            <div className="text-xs font-medium text-[#F8FAFC]">Auto EXIF & Metadata Strip</div>
-            <div className="text-[11px] text-[#94A3B8]">
-              Re-encoded locally via HTML Canvas. GPS, camera, and EXIF tags are removed.
-            </div>
-          </div>
-        </div>
-
         {/* Output Format */}
         <div className="space-y-1.5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
-            Output Format
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+              Format
+            </span>
+            <span className="font-mono text-[10px] text-[#FF2E7E]">EXIF stripped</span>
           </div>
           <SegmentedControl
             ariaLabel="Output image format"
@@ -180,10 +173,10 @@ export function OptimizerStudio({
         </div>
 
         {/* Quality Slider */}
-        <div className="space-y-1.5 pt-2 border-t border-[#1E2433]">
+        <div className="space-y-1.5 pt-3 border-t border-[#1E2433]">
           <Slider
             id="optimizer-quality"
-            label="Compression Quality"
+            label="Quality"
             value={settings.quality}
             min={10}
             max={100}
@@ -193,7 +186,7 @@ export function OptimizerStudio({
             helperText={
               settings.format === 'png'
                 ? 'PNG is lossless; quality applies to WebP and JPEG.'
-                : 'Lower values shrink file size further.'
+                : undefined
             }
             onChange={(quality) => onUpdateSettings({ quality })}
           />
@@ -201,21 +194,24 @@ export function OptimizerStudio({
 
         {/* Batch Summary */}
         {stats.readyCount > 0 ? (
-          <div className="p-3 rounded-lg bg-[#0B0E14] border border-[#1E2433] space-y-2 font-mono text-xs">
+          <div className="pt-3 border-t border-[#1E2433] space-y-1.5 font-mono tabular-nums text-xs">
+            <div className="text-[10px] uppercase tracking-wider text-[#64748B] mb-1.5">
+              Summary
+            </div>
             <div className="flex items-center justify-between text-[#94A3B8]">
-              <span>Original ({stats.readyCount})</span>
+              <span>Input ({stats.readyCount})</span>
               <span>{formatBytes(stats.originalTotal)}</span>
             </div>
             <div className="flex items-center justify-between text-[#F8FAFC]">
-              <span>Optimized</span>
+              <span>Output</span>
               <span>{formatBytes(stats.outputTotal)}</span>
             </div>
-            <div className="pt-1.5 border-t border-[#1E2433] flex items-center justify-between">
-              <span className="text-[#94A3B8]">Total Saved</span>
+            <div className="flex items-center justify-between pt-1">
+              <span className="text-[#94A3B8]">Saved</span>
               <span
                 className={
                   stats.savedPct > 0
-                    ? 'text-[#27C93F] font-semibold'
+                    ? 'text-[#FF2E7E] font-medium'
                     : stats.savedPct < 0
                       ? 'text-[#FFBD2E]'
                       : 'text-[#94A3B8]'
@@ -228,7 +224,7 @@ export function OptimizerStudio({
         ) : null}
 
         {/* Batch Actions */}
-        <div className="lg:mt-auto pt-2 border-t border-[#1E2433] flex flex-col gap-2">
+        <div className="lg:mt-auto pt-3 border-t border-[#1E2433] flex flex-col gap-2">
           <Button
             variant="primary"
             onClick={handleDownloadZip}
@@ -236,13 +232,13 @@ export function OptimizerStudio({
             className="w-full justify-center"
           >
             {zipping ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <FolderArchive className="w-4 h-4" />
+              <FolderArchive className="w-3.5 h-3.5" />
             )}
             <span>
               {zipping
-                ? 'Building ZIP...'
+                ? 'Building ZIP…'
                 : `Download All (.ZIP)${stats.readyCount > 0 ? ` · ${stats.readyCount}` : ''}`}
             </span>
           </Button>
@@ -261,124 +257,143 @@ export function OptimizerStudio({
         </div>
       </section>
 
-      {/* Right Batch Dropzone + Results List */}
+      {/* Right Batch Workspace */}
       <section
         aria-label="Image Batch Queue"
-        className="flex-1 min-w-0 min-h-0 flex flex-col overflow-y-auto p-4 sm:p-5 gap-4"
+        className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden uwu-stage-dots"
       >
-        {/* Dropzone */}
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className={[
-            'w-full rounded-xl border-2 border-dashed transition-colors cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-3 text-center sm:text-left shrink-0',
-            items.length === 0 ? 'py-12 px-6' : 'py-5 px-5',
-            isDragging
-              ? 'border-[#FF2E7E] bg-[#FF2E7E]/10'
-              : 'border-[#1E2433] bg-[#131720]/70 hover:border-[#FF2E7E]/60 hover:bg-[#131720]',
-          ].join(' ')}
-        >
-          <div className="w-10 h-10 rounded-xl bg-[#FF2E7E]/15 border border-[#FF2E7E]/40 flex items-center justify-center shrink-0">
-            <ImagePlus className="w-5 h-5 text-[#FF2E7E]" />
+        {items.length === 0 ? (
+          <div className="flex-1 flex items-center justify-center p-5">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className={[
+                'w-full max-w-md rounded-lg border p-8 text-left transition-colors cursor-pointer bg-[#131720]/90',
+                isDragging
+                  ? 'border-[#FF2E7E] bg-[#131720]'
+                  : 'border-[#1E2433] hover:border-[#2f394f]',
+              ].join(' ')}
+            >
+              <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#1E2433]">
+                <span className="text-sm font-medium text-[#F8FAFC]">
+                  Drop images to optimize & strip EXIF
+                </span>
+                <span className="font-mono text-[11px] text-[#FF2E7E]">
+                  {FORMAT_SPECS[settings.format].label}
+                </span>
+              </div>
+              <div className="pt-3.5 flex items-center justify-between gap-2 text-xs text-[#94A3B8]">
+                <span>Batch Canvas re-encode · zero uploads</span>
+                <span className="text-[#F8FAFC] underline decoration-[#FF2E7E]/60 underline-offset-4">
+                  Select files…
+                </span>
+              </div>
+            </button>
           </div>
-          <div>
-            <div className="text-sm font-semibold text-[#F8FAFC]">
-              {items.length === 0
-                ? 'Drop images here to strip EXIF & optimize'
-                : 'Drop more images or click to add to batch'}
+        ) : (
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#0B0E14]">
+            {/* Queue toolbar */}
+            <div className="shrink-0 h-10 px-4 border-b border-[#1E2433] bg-[#131720] flex items-center justify-between gap-2">
+              <span className="font-mono tabular-nums text-[11px] text-[#94A3B8]">
+                {items.length} {items.length === 1 ? 'file' : 'files'} in queue
+              </span>
+              <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()}>
+                <Plus className="w-3.5 h-3.5 text-[#FF2E7E]" />
+                <span>Add images</span>
+              </Button>
             </div>
-            <div className="text-xs text-[#94A3B8] mt-0.5">
-              Batch supports PNG, JPEG, WebP, AVIF, and GIF — 100% in-browser
-            </div>
-          </div>
-        </button>
 
-        {/* File Cards */}
-        {items.length > 0 ? (
-          <div className="space-y-2.5">
-            {items.map((item) => {
-              const savedPct =
-                item.outputSize !== null
-                  ? computeSavingsPercent(item.originalSize, item.outputSize)
-                  : null;
+            {/* File list */}
+            <div
+              className={[
+                'flex-1 overflow-y-auto divide-y divide-[#1E2433]',
+                isDragging ? 'ring-1 ring-inset ring-[#FF2E7E]' : '',
+              ].join(' ')}
+            >
+              {items.map((item) => {
+                const savedPct =
+                  item.outputSize !== null
+                    ? computeSavingsPercent(item.originalSize, item.outputSize)
+                    : null;
 
-              return (
-                <div
-                  key={item.id}
-                  className="flex flex-col sm:flex-row sm:items-center gap-3 p-3 rounded-xl bg-[#131720] border border-[#1E2433]"
-                >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <img
-                      src={item.previewUrl}
-                      alt={item.originalName}
-                      className="w-12 h-12 rounded-lg object-cover bg-[#0B0E14] border border-[#1E2433] shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-medium text-[#F8FAFC] truncate">
-                        {item.outputName}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 font-mono text-[11px] text-[#94A3B8]">
-                        {item.width > 0 && item.height > 0 ? (
-                          <span>
-                            {item.width}×{item.height}
-                          </span>
-                        ) : null}
-                        <span>{formatBytes(item.originalSize)}</span>
-                        <span>→</span>
-                        {item.status === 'processing' ? (
-                          <span className="inline-flex items-center gap-1 text-[#FF2E7E]">
-                            <Loader2 className="w-3 h-3 animate-spin" />
-                            <span>processing</span>
-                          </span>
-                        ) : item.status === 'error' ? (
-                          <span className="text-[#FF5F56]">{item.error ?? 'Error'}</span>
-                        ) : item.outputSize !== null ? (
-                          <span className="text-[#F8FAFC]">{formatBytes(item.outputSize)}</span>
-                        ) : null}
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-2.5 hover:bg-[#131720]/70 transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <img
+                        src={item.previewUrl}
+                        alt={item.originalName}
+                        className="w-9 h-9 rounded object-cover bg-[#131720] border border-[#1E2433] shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-medium text-[#F8FAFC] truncate">
+                          {item.outputName}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 font-mono tabular-nums text-[11px] text-[#64748B]">
+                          {item.width > 0 && item.height > 0 ? (
+                            <span>
+                              {item.width}×{item.height}
+                            </span>
+                          ) : null}
+                          <span>{formatBytes(item.originalSize)}</span>
+                          <span>→</span>
+                          {item.status === 'processing' ? (
+                            <span className="inline-flex items-center gap-1 text-[#FF2E7E]">
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                              <span>encoding</span>
+                            </span>
+                          ) : item.status === 'error' ? (
+                            <span className="text-[#FF5F56]">{item.error ?? 'Error'}</span>
+                          ) : item.outputSize !== null ? (
+                            <span className="text-[#CBD5E1]">{formatBytes(item.outputSize)}</span>
+                          ) : null}
+                        </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                    {savedPct !== null && item.status === 'done' ? (
-                      <span
-                        className={[
-                          'px-2 py-0.5 rounded-full font-mono text-[11px] font-medium border',
-                          savedPct > 0
-                            ? 'bg-[#27C93F]/10 text-[#27C93F] border-[#27C93F]/30'
-                            : savedPct < 0
-                              ? 'bg-[#FFBD2E]/10 text-[#FFBD2E] border-[#FFBD2E]/30'
-                              : 'bg-[#0B0E14] text-[#94A3B8] border-[#1E2433]',
-                        ].join(' ')}
+                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+                      {savedPct !== null && item.status === 'done' ? (
+                        <span
+                          className={[
+                            'font-mono tabular-nums text-[11px] font-medium px-1.5 py-0.5 rounded',
+                            savedPct > 0
+                              ? 'text-[#FF2E7E] bg-[#FF2E7E]/10'
+                              : savedPct < 0
+                                ? 'text-[#FFBD2E] bg-[#FFBD2E]/10'
+                                : 'text-[#94A3B8] bg-[#131720]',
+                          ].join(' ')}
+                        >
+                          {savedPct >= 0 ? `-${savedPct}%` : `+${Math.abs(savedPct)}%`}
+                        </span>
+                      ) : null}
+
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={item.status !== 'done' || !item.outputBlob}
+                        onClick={() => downloadSingleOptimized(item)}
                       >
-                        {savedPct >= 0 ? `-${savedPct}%` : `+${Math.abs(savedPct)}%`}
-                      </span>
-                    ) : null}
+                        <Download className="w-3 h-3 text-[#94A3B8]" />
+                        <span>Save</span>
+                      </Button>
 
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={item.status !== 'done' || !item.outputBlob}
-                      onClick={() => downloadSingleOptimized(item)}
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#FF2E7E]" />
-                      <span>Download</span>
-                    </Button>
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove ${item.originalName}`}
-                      onClick={() => onRemoveItem(item.id)}
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove ${item.originalName}`}
+                        onClick={() => onRemoveItem(item.id)}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
-        ) : null}
+        )}
       </section>
 
       <input

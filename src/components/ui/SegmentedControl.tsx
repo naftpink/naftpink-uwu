@@ -23,7 +23,7 @@ export function SegmentedControl<T extends string>({
   return (
     <fieldset
       aria-label={ariaLabel}
-      className="grid gap-1 p-1 rounded-lg bg-[#0B0E14] border border-[#1E2433]"
+      className="grid gap-0.5 p-0.5 rounded-md bg-[#0B0E14] border border-[#1E2433]"
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((option) => {
@@ -35,19 +35,19 @@ export function SegmentedControl<T extends string>({
             aria-pressed={active}
             onClick={() => onChange(option.value)}
             className={[
-              'flex flex-col items-center justify-center px-2 py-1.5 rounded-md text-xs font-medium transition-all duration-150 cursor-pointer',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2E7E]/60',
+              'flex flex-col items-center justify-center px-2 py-1 rounded-[5px] text-xs font-medium transition-colors duration-100 cursor-pointer',
+              'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#FF2E7E]',
               active
-                ? 'bg-[#131720] text-[#F8FAFC] border border-[#FF2E7E]/50 shadow-[0_0_12px_rgba(255,46,126,0.12)]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC] border border-transparent',
+                ? 'bg-[#1B2130] text-[#F8FAFC] shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_1px_2px_rgba(0,0,0,0.4)]'
+                : 'text-[#94A3B8] hover:text-[#F8FAFC]',
             ].join(' ')}
           >
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 leading-tight">
               {option.icon}
               <span>{option.label}</span>
             </span>
             {option.sublabel ? (
-              <span className="text-[10px] font-mono text-[#94A3B8]/80 mt-0.5">
+              <span className="text-[10px] font-mono tabular-nums text-[#94A3B8]/75 mt-0.5 leading-none">
                 {option.sublabel}
               </span>
             ) : null}

@@ -11,19 +11,19 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#FF2E7E] text-[#F8FAFC] hover:bg-[#ff468d] active:bg-[#e1226c] border border-[#FF2E7E] shadow-[0_0_20px_rgba(255,46,126,0.22)]',
+    'bg-[#FF2E7E] text-white hover:bg-[#ff428b] active:bg-[#e0246d] border border-[#FF2E7E] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]',
   secondary:
-    'bg-[#131720] text-[#F8FAFC] hover:bg-[#191f2c] active:bg-[#1e2433] border border-[#1E2433]',
+    'bg-[#181D29] text-[#F8FAFC] hover:bg-[#1E2536] active:bg-[#232B3E] border border-[#252D40] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]',
   ghost:
-    'bg-transparent text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#131720] border border-transparent',
+    'bg-transparent text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-[#181D29] border border-transparent',
   danger:
-    'bg-[#131720] text-[#FF5F56] hover:bg-[#FF5F56]/10 border border-[#1E2433] hover:border-[#FF5F56]/40',
+    'bg-transparent text-[#94A3B8] hover:text-[#FF5F56] hover:bg-[#FF5F56]/10 border border-[#1E2433] hover:border-[#FF5F56]/30',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-2.5 text-xs gap-1.5 rounded-md',
-  md: 'h-9 px-3.5 text-sm gap-2 rounded-lg',
-  icon: 'h-8 w-8 p-0 rounded-md justify-center',
+  sm: 'h-7 px-2.5 text-xs gap-1.5 rounded-md',
+  md: 'h-8 px-3 text-xs gap-1.5 rounded-md',
+  icon: 'h-7 w-7 p-0 rounded-md justify-center',
 };
 
 export function Button({
@@ -40,9 +40,9 @@ export function Button({
       type={type}
       disabled={disabled}
       className={[
-        'inline-flex items-center font-medium transition-colors duration-150 cursor-pointer select-none',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2E7E]/60',
-        'disabled:opacity-50 disabled:pointer-events-none',
+        'inline-flex items-center font-medium transition-colors duration-100 cursor-pointer select-none',
+        'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#FF2E7E]',
+        'disabled:opacity-45 disabled:pointer-events-none',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         className,

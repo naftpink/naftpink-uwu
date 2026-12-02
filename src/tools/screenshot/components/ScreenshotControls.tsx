@@ -18,7 +18,7 @@ interface ScreenshotControlsProps {
 const FRAME_OPTIONS: Array<{ value: FrameStyle; label: string }> = [
   { value: 'macos', label: 'macOS' },
   { value: 'rounded', label: 'Rounded' },
-  { value: 'frameless', label: 'Frameless' },
+  { value: 'frameless', label: 'None' },
 ];
 
 const BACKGROUND_OPTIONS: Array<{ value: ScreenshotBackground; label: string }> = [
@@ -42,14 +42,14 @@ export function ScreenshotControls({
   return (
     <div className="p-3.5 space-y-4 bg-[#131720] overflow-y-auto h-full flex flex-col">
       {/* Image source actions */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <Button
           variant="secondary"
           size="sm"
           onClick={onUploadClick}
           className="flex-1 justify-center"
         >
-          <Upload className="w-3.5 h-3.5 text-[#FF2E7E]" />
+          <Upload className="w-3.5 h-3.5 text-[#94A3B8]" />
           <span>{hasImage ? 'Replace Image' : 'Upload Image'}</span>
         </Button>
         {hasImage ? (
@@ -66,10 +66,8 @@ export function ScreenshotControls({
       </div>
 
       {/* Frame Style */}
-      <div className="space-y-2 pt-2 border-t border-[#1E2433]">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
-          Window Frame
-        </div>
+      <div className="space-y-2 pt-3 border-t border-[#1E2433]">
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">Frame</div>
         <SegmentedControl
           ariaLabel="Frame style"
           options={FRAME_OPTIONS}
@@ -80,24 +78,24 @@ export function ScreenshotControls({
         {settings.frameStyle === 'macos' ? (
           <div className="space-y-1 pt-1">
             <label htmlFor="macos-window-title" className="text-[11px] text-[#94A3B8]">
-              Window Title (optional)
+              Window title
             </label>
             <input
               id="macos-window-title"
               type="text"
               value={settings.windowTitle}
               onChange={(event) => onUpdateSettings({ windowTitle: event.target.value })}
-              placeholder="e.g. terminal — zsh"
-              className="w-full h-8 px-2.5 rounded-md bg-[#0B0E14] border border-[#1E2433] focus:border-[#FF2E7E] focus:outline-none font-mono text-xs text-[#F8FAFC] placeholder:text-[#94A3B8]/60"
+              placeholder="Optional title"
+              className="w-full h-7 px-2.5 rounded-md bg-[#0B0E14] border border-[#1E2433] focus:border-[#FF2E7E] focus:outline-none font-mono text-xs text-[#F8FAFC] placeholder:text-[#64748B]"
             />
           </div>
         ) : null}
       </div>
 
       {/* Background */}
-      <div className="space-y-1.5 pt-2 border-t border-[#1E2433]">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
-          Background
+      <div className="space-y-1.5 pt-3 border-t border-[#1E2433]">
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+          Backdrop
         </div>
         <SegmentedControl
           ariaLabel="Background preset"
@@ -108,9 +106,9 @@ export function ScreenshotControls({
       </div>
 
       {/* Geometry & Shadow Sliders */}
-      <div className="space-y-3.5 pt-2 border-t border-[#1E2433]">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
-          Canvas & Shadow
+      <div className="space-y-3.5 pt-3 border-t border-[#1E2433]">
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+          Geometry
         </div>
         <Slider
           id="screenshot-padding"
@@ -124,7 +122,7 @@ export function ScreenshotControls({
         />
         <Slider
           id="screenshot-radius"
-          label="Border Radius"
+          label="Radius"
           value={settings.borderRadius}
           min={0}
           max={40}
@@ -134,7 +132,7 @@ export function ScreenshotControls({
         />
         <Slider
           id="screenshot-shadow"
-          label="Shadow Intensity"
+          label="Shadow"
           value={settings.shadowIntensity}
           min={0}
           max={100}
@@ -153,11 +151,11 @@ export function ScreenshotControls({
           className="w-full justify-center"
         >
           {busyMode === 'copy' ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <ClipboardCopy className="w-4 h-4" />
+            <ClipboardCopy className="w-3.5 h-3.5" />
           )}
-          <span>{busyMode === 'copy' ? 'Copying...' : 'Copy PNG to Clipboard'}</span>
+          <span>{busyMode === 'copy' ? 'Copying…' : 'Copy PNG to Clipboard'}</span>
         </Button>
 
         <Button
@@ -167,11 +165,11 @@ export function ScreenshotControls({
           className="w-full justify-center"
         >
           {busyMode === 'download' ? (
-            <Loader2 className="w-4 h-4 animate-spin text-[#FF2E7E]" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <Download className="w-4 h-4 text-[#FF2E7E]" />
+            <Download className="w-3.5 h-3.5 text-[#94A3B8]" />
           )}
-          <span>{busyMode === 'download' ? 'Rendering...' : 'Download PNG'}</span>
+          <span>{busyMode === 'download' ? 'Rendering…' : 'Download PNG'}</span>
         </Button>
       </div>
     </div>

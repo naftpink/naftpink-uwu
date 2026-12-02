@@ -25,9 +25,9 @@ const ASPECT_OPTIONS: Array<{ value: AspectRatioKey; label: string; sublabel: st
 ];
 
 const BACKGROUND_OPTIONS: Array<{ value: BackgroundPreset; label: string }> = [
-  { value: 'matte-dark', label: 'Matte Dark' },
+  { value: 'matte-dark', label: 'Matte' },
   { value: 'pink-glow', label: 'Pink Glow' },
-  { value: 'dark-grid', label: 'Dark Grid' },
+  { value: 'dark-grid', label: 'Grid' },
 ];
 
 export function SlideControls({
@@ -41,10 +41,10 @@ export function SlideControls({
   const isBusy = exportingMode !== 'idle';
 
   return (
-    <div className="p-3.5 space-y-4 bg-[#131720] overflow-y-auto">
+    <div className="p-3.5 space-y-3.5 bg-[#131720] overflow-y-auto">
       {/* Aspect Ratio */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
           Aspect Ratio
         </div>
         <SegmentedControl
@@ -57,8 +57,8 @@ export function SlideControls({
 
       {/* Background */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8]">
-          Background
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B]">
+          Backdrop
         </div>
         <SegmentedControl
           ariaLabel="Background preset"
@@ -69,41 +69,38 @@ export function SlideControls({
       </div>
 
       {/* Chrome & Overlays */}
-      <div className="space-y-1 pt-1 border-t border-[#1E2433]">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] mb-1">
-          Overlays
+      <div className="space-y-0.5 pt-2.5 border-t border-[#1E2433]">
+        <div className="text-[10px] font-mono uppercase tracking-wider text-[#64748B] mb-1">
+          Elements
         </div>
         <Toggle
           id="toggle-traffic-lights"
-          label="macOS Traffic Lights"
-          description="Centered window dots above title"
+          label="macOS window dots"
           checked={settings.showTrafficLights}
           onChange={(showTrafficLights) => onUpdateSettings({ showTrafficLights })}
         />
         <Toggle
           id="toggle-slide-counter"
-          label="Slide Counter"
-          description="Shows current index (e.g. 1/5)"
+          label="Slide counter"
           checked={settings.showSlideCounter}
           onChange={(showSlideCounter) => onUpdateSettings({ showSlideCounter })}
         />
         <Toggle
           id="toggle-watermark"
-          label="Corner Watermark"
-          description="Custom handle in bottom-left"
+          label="Corner watermark"
           checked={settings.showWatermark}
           onChange={(showWatermark) => onUpdateSettings({ showWatermark })}
         />
 
         {settings.showWatermark ? (
-          <div className="pt-1">
+          <div className="pt-1.5">
             <input
               type="text"
               value={settings.watermarkText}
               onChange={(event) => onUpdateSettings({ watermarkText: event.target.value })}
-              placeholder="@handle or brand"
+              placeholder="@handle"
               aria-label="Watermark handle"
-              className="w-full h-8 px-2.5 rounded-md bg-[#0B0E14] border border-[#1E2433] focus:border-[#FF2E7E] focus:outline-none font-mono text-xs text-[#F8FAFC] placeholder:text-[#94A3B8]/60"
+              className="w-full h-7 px-2.5 rounded-md bg-[#0B0E14] border border-[#1E2433] focus:border-[#FF2E7E] focus:outline-none font-mono text-xs text-[#F8FAFC] placeholder:text-[#64748B]"
             />
           </div>
         ) : null}
@@ -118,11 +115,11 @@ export function SlideControls({
           className="justify-center"
         >
           {exportingMode === 'png' ? (
-            <Loader2 className="w-4 h-4 animate-spin text-[#FF2E7E]" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <Download className="w-4 h-4 text-[#FF2E7E]" />
+            <Download className="w-3.5 h-3.5 text-[#94A3B8]" />
           )}
-          <span>{exportingMode === 'png' ? 'Rendering...' : 'Download PNG'}</span>
+          <span>{exportingMode === 'png' ? 'Rendering…' : 'Download PNG'}</span>
         </Button>
         <Button
           variant="primary"
@@ -131,13 +128,11 @@ export function SlideControls({
           className="justify-center"
         >
           {exportingMode === 'zip' ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <FolderArchive className="w-4 h-4" />
+            <FolderArchive className="w-3.5 h-3.5" />
           )}
-          <span>
-            {exportingMode === 'zip' ? (zipProgress ?? 'Zipping...') : 'Export All (.ZIP)'}
-          </span>
+          <span>{exportingMode === 'zip' ? (zipProgress ?? 'Zipping…') : 'Export All (.ZIP)'}</span>
         </Button>
       </div>
     </div>

@@ -26,17 +26,17 @@ export function Slider({
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
 
   return (
-    <div className={['space-y-1.5', disabled ? 'opacity-50' : ''].join(' ')}>
+    <div className={['space-y-2', disabled ? 'opacity-45' : ''].join(' ')}>
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-xs font-medium text-[#F8FAFC]">
+        <label htmlFor={id} className="text-xs text-[#CBD5E1]">
           {label}
         </label>
-        <span className="font-mono text-[11px] text-[#94A3B8]">
+        <span className="font-mono tabular-nums text-[11px] text-[#94A3B8]">
           {value}
           {unit}
         </span>
       </div>
-      <div className="relative flex items-center">
+      <div className="relative flex items-center py-0.5">
         <input
           id={id}
           type="range"
@@ -46,13 +46,13 @@ export function Slider({
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(Number(event.target.value))}
-          className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-[#0B0E14] accent-[#FF2E7E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF2E7E]/60 disabled:cursor-not-allowed"
+          className="uwu-range w-full cursor-pointer disabled:cursor-not-allowed"
           style={{
             background: `linear-gradient(to right, #FF2E7E 0%, #FF2E7E ${pct}%, #1E2433 ${pct}%, #1E2433 100%)`,
           }}
         />
       </div>
-      {helperText ? <p className="text-[11px] text-[#94A3B8]">{helperText}</p> : null}
+      {helperText ? <p className="text-[11px] text-[#64748B]">{helperText}</p> : null}
     </div>
   );
 }

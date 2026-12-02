@@ -61,20 +61,20 @@ export interface SlideStudioState {
   settings: SlideSettings;
 }
 
-export const DEFAULT_SLIDE_MARKDOWN = `Ship *crisp* developer slides in seconds
-Write plain markdown on the left. Export native 1:1 PNGs on the right.
+export const DEFAULT_SLIDE_MARKDOWN = `Make *sharp* slides from plain text
+Separate slides with --- on its own line.
 ---
-Wrap any word in *asterisks* for neon pink
-Optional subtitle lines sit cleanly below your main headline.
+Wrap words in *asterisks* for pink
+Any line below the heading becomes a quiet caption.
 ---
-Zero backend. *100% unmanaged* local studio.
-Your decks auto-save to localStorage and export cleanly to .uwu.json.
+Runs *entirely* in your browser
+Auto-saved to localStorage, portable via .uwu.json.
 ---
-Three native presets: *16:9*, *4:5*, and *9:16*
-Built for YouTube thumbnails, LinkedIn carousels, and vertical reels.
+Three native formats: *16:9*, *4:5*, *9:16*
+Rendered 1:1 at exact pixel dimensions — no blurry scaling.
 ---
-Ready to publish? Hit *Export All (.ZIP)*
-Every slide renders at exact native pixel resolution with zero blur.`;
+Done editing? Export a *PNG* or *.ZIP*
+Use ⌘K anytime to jump between tools or trigger exports.`;
 
 export const DEFAULT_SLIDE_SETTINGS: SlideSettings = {
   aspectRatio: '16:9',
