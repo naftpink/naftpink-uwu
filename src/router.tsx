@@ -12,6 +12,8 @@ import { CodeCardStudio } from './tools/code-card/CodeCardStudio';
 import { OptimizerStudio } from './tools/optimizer/OptimizerStudio';
 import { ScreenshotStudio } from './tools/screenshot/ScreenshotStudio';
 import { SlideStudio } from './tools/slides/SlideStudio';
+import { SvgStudio } from './tools/svg-studio/SvgStudio';
+import { VideoLoopStudio } from './tools/video-loop/VideoLoopStudio';
 import { getToolPathById, isValidToolId } from './types/app';
 
 function SlidesRoutePage() {
@@ -82,6 +84,38 @@ function CodeCardRoutePage() {
   );
 }
 
+function SvgStudioRoutePage() {
+  const { svgStudio, svgStudioRef, notify } = useUwu();
+  return (
+    <SvgStudio
+      studioRef={svgStudioRef}
+      state={svgStudio.state}
+      onChangeRawSvg={svgStudio.setRawSvg}
+      onUpdateSettings={svgStudio.updateSettings}
+      onResetSvg={() => {
+        svgStudio.resetSvg();
+        notify('SVG reset to default icon', 'info');
+      }}
+      onNotify={notify}
+    />
+  );
+}
+
+function VideoLoopRoutePage() {
+  const { videoLoop, videoLoopStudioRef, notify } = useUwu();
+  return (
+    <VideoLoopStudio
+      studioRef={videoLoopStudioRef}
+      settings={videoLoop.settings}
+      video={videoLoop.video}
+      onUpdateSettings={videoLoop.updateSettings}
+      onLoadVideoFile={videoLoop.loadVideoFile}
+      onClearVideo={videoLoop.clearVideo}
+      onNotify={notify}
+    />
+  );
+}
+
 const rootRoute = createRootRoute({
   component: RootLayout,
   notFoundComponent: () => <Navigate to="/slides" replace />,
@@ -121,12 +155,26 @@ const codeCardRoute = createRoute({
   component: CodeCardRoutePage,
 });
 
+const svgStudioRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/svg-studio',
+  component: SvgStudioRoutePage,
+});
+
+const videoLoopRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/video-loop',
+  component: VideoLoopRoutePage,
+});
+
 const routeTree = rootRoute.addChildren([
   indexRoute,
   slidesRoute,
   screenshotRoute,
   optimizerRoute,
   codeCardRoute,
+  svgStudioRoute,
+  videoLoopRoute,
 ]);
 
 export const router = createRouter({

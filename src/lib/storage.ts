@@ -7,6 +7,8 @@ export const STORAGE_KEYS = {
   SCREENSHOT_SETTINGS: 'uwu:tool:screenshot:v1',
   OPTIMIZER_SETTINGS: 'uwu:tool:optimizer:v1',
   CODE_CARD_STATE: 'uwu:tool:code-card:v1',
+  SVG_STUDIO_STATE: 'uwu:tool:svg-studio:v1',
+  VIDEO_LOOP_SETTINGS: 'uwu:tool:video-loop:v1',
 } as const;
 
 export function readLocalStorage<T>(key: string, fallback: T): T {

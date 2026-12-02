@@ -16,16 +16,24 @@ import type { ScreenshotStudioHandle } from '../tools/screenshot/ScreenshotStudi
 import { useScreenshotTool } from '../tools/screenshot/hooks/useScreenshotTool';
 import type { SlideStudioHandle } from '../tools/slides/SlideStudio';
 import { useSlideStudio } from '../tools/slides/hooks/useSlideStudio';
+import type { SvgStudioHandle } from '../tools/svg-studio/SvgStudio';
+import { useSvgStudio } from '../tools/svg-studio/hooks/useSvgStudio';
+import type { VideoLoopStudioHandle } from '../tools/video-loop/VideoLoopStudio';
+import { useVideoLoop } from '../tools/video-loop/hooks/useVideoLoop';
 
 interface UwuContextValue {
   slideStudio: ReturnType<typeof useSlideStudio>;
   screenshotTool: ReturnType<typeof useScreenshotTool>;
   imageOptimizer: ReturnType<typeof useImageOptimizer>;
   codeCard: ReturnType<typeof useCodeCard>;
+  svgStudio: ReturnType<typeof useSvgStudio>;
+  videoLoop: ReturnType<typeof useVideoLoop>;
   slideStudioRef: RefObject<SlideStudioHandle | null>;
   screenshotStudioRef: RefObject<ScreenshotStudioHandle | null>;
   optimizerStudioRef: RefObject<OptimizerStudioHandle | null>;
   codeCardStudioRef: RefObject<CodeCardStudioHandle | null>;
+  svgStudioRef: RefObject<SvgStudioHandle | null>;
+  videoLoopStudioRef: RefObject<VideoLoopStudioHandle | null>;
   toasts: ToastMessage[];
   notify: (text: string, tone?: ToastMessage['tone']) => void;
 }
@@ -37,11 +45,15 @@ export function UwuProvider({ children }: { children: ReactNode }) {
   const screenshotTool = useScreenshotTool();
   const imageOptimizer = useImageOptimizer();
   const codeCard = useCodeCard();
+  const svgStudio = useSvgStudio();
+  const videoLoop = useVideoLoop();
 
   const slideStudioRef = useRef<SlideStudioHandle | null>(null);
   const screenshotStudioRef = useRef<ScreenshotStudioHandle | null>(null);
   const optimizerStudioRef = useRef<OptimizerStudioHandle | null>(null);
   const codeCardStudioRef = useRef<CodeCardStudioHandle | null>(null);
+  const svgStudioRef = useRef<SvgStudioHandle | null>(null);
+  const videoLoopStudioRef = useRef<VideoLoopStudioHandle | null>(null);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastIdRef = useRef(0);
@@ -62,10 +74,14 @@ export function UwuProvider({ children }: { children: ReactNode }) {
         screenshotTool,
         imageOptimizer,
         codeCard,
+        svgStudio,
+        videoLoop,
         slideStudioRef,
         screenshotStudioRef,
         optimizerStudioRef,
         codeCardStudioRef,
+        svgStudioRef,
+        videoLoopStudioRef,
         toasts,
         notify,
       }}

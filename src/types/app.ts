@@ -2,10 +2,24 @@ import type { CodeCardState } from '../tools/code-card/types';
 import type { OptimizerSettings } from '../tools/optimizer/types';
 import type { ScreenshotSettings } from '../tools/screenshot/types';
 import type { SlideStudioState } from '../tools/slides/types';
+import type { SvgStudioState } from '../tools/svg-studio/types';
+import type { VideoLoopSettings } from '../tools/video-loop/types';
 
-export type ToolId = 'slides' | 'screenshot' | 'optimizer' | 'code-card';
+export type ToolId =
+  | 'slides'
+  | 'screenshot'
+  | 'optimizer'
+  | 'code-card'
+  | 'svg-studio'
+  | 'video-loop';
 
-export type ToolPath = '/slides' | '/screenshot' | '/optimizer' | '/code-card';
+export type ToolPath =
+  | '/slides'
+  | '/screenshot'
+  | '/optimizer'
+  | '/code-card'
+  | '/svg-studio'
+  | '/video-loop';
 
 export interface ToolMeta {
   id: ToolId;
@@ -44,11 +58,30 @@ export const TOOL_REGISTRY: readonly ToolMeta[] = [
     shortName: 'Code Card',
     description: 'Syntax-highlighted code, diffs, 2x PNG & GIF',
   },
+  {
+    id: 'svg-studio',
+    path: '/svg-studio',
+    name: 'SVG & Icon Studio',
+    shortName: 'SVG Studio',
+    description: 'Sanitize, recolor, TSX export & transparent PNG',
+  },
+  {
+    id: 'video-loop',
+    path: '/video-loop',
+    name: 'Screen Recording to GIF',
+    shortName: 'Video → GIF',
+    description: 'Trim local videos into looping GIFs via gifenc',
+  },
 ] as const;
 
 export function isValidToolId(value: unknown): value is ToolId {
   return (
-    value === 'slides' || value === 'screenshot' || value === 'optimizer' || value === 'code-card'
+    value === 'slides' ||
+    value === 'screenshot' ||
+    value === 'optimizer' ||
+    value === 'code-card' ||
+    value === 'svg-studio' ||
+    value === 'video-loop'
   );
 }
 
@@ -62,6 +95,10 @@ export function getToolPathById(id: ToolId): ToolPath {
       return '/optimizer';
     case 'code-card':
       return '/code-card';
+    case 'svg-studio':
+      return '/svg-studio';
+    case 'video-loop':
+      return '/video-loop';
   }
 }
 
@@ -69,6 +106,8 @@ export function getToolIdFromPathname(pathname: string): ToolId {
   if (pathname.startsWith('/screenshot')) return 'screenshot';
   if (pathname.startsWith('/optimizer')) return 'optimizer';
   if (pathname.startsWith('/code-card')) return 'code-card';
+  if (pathname.startsWith('/svg-studio')) return 'svg-studio';
+  if (pathname.startsWith('/video-loop')) return 'video-loop';
   return 'slides';
 }
 
@@ -82,5 +121,7 @@ export interface UwuBackupPayload {
     screenshot?: ScreenshotSettings;
     optimizer?: OptimizerSettings;
     codeCard?: CodeCardState;
+    svgStudio?: SvgStudioState;
+    videoLoop?: VideoLoopSettings;
   };
 }

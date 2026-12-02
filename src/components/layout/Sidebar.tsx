@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import {
+  Clapperboard,
   Code2,
   Download,
   Frame,
@@ -7,6 +8,7 @@ import {
   Layers,
   PanelLeftClose,
   PanelLeftOpen,
+  PenTool,
   Upload,
   X,
 } from 'lucide-react';
@@ -33,6 +35,10 @@ export function ToolIcon({ toolId, className }: { toolId: ToolId; className?: st
       return <ImageDown className={className} />;
     case 'code-card':
       return <Code2 className={className} />;
+    case 'svg-studio':
+      return <PenTool className={className} />;
+    case 'video-loop':
+      return <Clapperboard className={className} />;
   }
 }
 

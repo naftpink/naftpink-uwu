@@ -1,7 +1,9 @@
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import {
   ClipboardCopy,
+  Copy,
   Download,
+  FileCode2,
   Film,
   FolderArchive,
   RotateCcw,
@@ -36,10 +38,14 @@ export function RootLayout() {
     screenshotTool,
     imageOptimizer,
     codeCard,
+    svgStudio,
+    videoLoop,
     slideStudioRef,
     screenshotStudioRef,
     optimizerStudioRef,
     codeCardStudioRef,
+    svgStudioRef,
+    videoLoopStudioRef,
     toasts,
     notify,
   } = useUwu();
@@ -87,6 +93,8 @@ export function RootLayout() {
         screenshot: screenshotTool.settings,
         optimizer: imageOptimizer.settings,
         codeCard: codeCard.state,
+        svgStudio: svgStudio.state,
+        videoLoop: videoLoop.settings,
       },
     });
     notify('Exported .uwu.json backup', 'success');
@@ -97,6 +105,8 @@ export function RootLayout() {
     notify,
     screenshotTool.settings,
     slideStudio.state,
+    svgStudio.state,
+    videoLoop.settings,
   ]);
 
   const handleTriggerImport = useCallback(() => {
@@ -124,6 +134,12 @@ export function RootLayout() {
         if (backup.tools.codeCard) {
           codeCard.replaceState(backup.tools.codeCard);
         }
+        if (backup.tools.svgStudio) {
+          svgStudio.replaceState(backup.tools.svgStudio);
+        }
+        if (backup.tools.videoLoop) {
+          videoLoop.replaceSettings(backup.tools.videoLoop);
+        }
         if (isValidToolId(backup.activeToolId)) {
           void navigate({ to: getToolPathById(backup.activeToolId) });
         }
@@ -133,7 +149,7 @@ export function RootLayout() {
         notify(msg, 'error');
       }
     },
-    [codeCard, imageOptimizer, navigate, notify, screenshotTool, slideStudio],
+    [codeCard, imageOptimizer, navigate, notify, screenshotTool, slideStudio, svgStudio, videoLoop],
   );
 
   const handleResetDeck = useCallback(() => {
@@ -155,7 +171,11 @@ export function RootLayout() {
             ? 'paste clipboard frame macos'
             : tool.id === 'code-card'
               ? 'shiki syntax diff gif code snippet'
-              : 'exif compress webp jpeg png strip',
+              : tool.id === 'svg-studio'
+                ? 'svg icon vector tsx react minify sanitize'
+                : tool.id === 'video-loop'
+                  ? 'video mp4 webm mov gif loop trim recording'
+                  : 'exif compress webp jpeg png strip',
       ],
       icon: <ToolIcon toolId={tool.id} className="w-4 h-4" />,
       onSelect: () => {
@@ -271,6 +291,72 @@ export function RootLayout() {
           },
         },
       ];
+    } else if (activeToolId === 'svg-studio') {
+      actionItems = [
+        {
+          id: 'action:svg-copy-tsx',
+          label: 'Copy React TSX Component',
+          group: 'Actions',
+          keywords: ['tsx', 'react', 'component', 'copy', 'svg'],
+          icon: <FileCode2 className="w-4 h-4" />,
+          onSelect: () => {
+            void svgStudioRef.current?.copyTsx();
+          },
+        },
+        {
+          id: 'action:svg-copy-markup',
+          label: 'Copy Sanitized SVG',
+          group: 'Actions',
+          keywords: ['copy', 'svg', 'minify', 'clean'],
+          icon: <Copy className="w-4 h-4" />,
+          onSelect: () => {
+            void svgStudioRef.current?.copySvg();
+          },
+        },
+        {
+          id: 'action:svg-export-png',
+          label: 'Export Transparent PNG',
+          group: 'Actions',
+          keywords: ['download', 'png', 'raster', 'icon'],
+          icon: <Download className="w-4 h-4" />,
+          onSelect: () => {
+            void svgStudioRef.current?.exportPng();
+          },
+        },
+        {
+          id: 'action:svg-reset',
+          label: 'Reset SVG Sample',
+          group: 'Actions',
+          keywords: ['reset', 'default'],
+          icon: <RotateCcw className="w-4 h-4" />,
+          onSelect: () => {
+            svgStudioRef.current?.resetSvg();
+          },
+        },
+      ];
+    } else if (activeToolId === 'video-loop') {
+      actionItems = [
+        {
+          id: 'action:video-encode-gif',
+          label: 'Convert & Download Looping GIF',
+          group: 'Actions',
+          keywords: ['gif', 'encode', 'download', 'convert', 'loop'],
+          icon: <Film className="w-4 h-4" />,
+          onSelect: () => {
+            void videoLoopStudioRef.current?.encodeAndDownload();
+          },
+        },
+        {
+          id: 'action:video-clear',
+          label: 'Clear Loaded Video',
+          group: 'Actions',
+          keywords: ['clear', 'remove', 'video'],
+          icon: <Trash2 className="w-4 h-4" />,
+          onSelect: () => {
+            videoLoopStudioRef.current?.clearVideo();
+          },
+        },
+      ];
     } else {
       actionItems = [
         {
@@ -326,6 +412,8 @@ export function RootLayout() {
     optimizerStudioRef,
     screenshotStudioRef,
     slideStudioRef,
+    svgStudioRef,
+    videoLoopStudioRef,
   ]);
 
   const activeTool = TOOL_REGISTRY.find((t) => t.id === activeToolId) ?? TOOL_REGISTRY[0];
@@ -345,6 +433,14 @@ export function RootLayout() {
     if (activeToolId === 'code-card') {
       return `${codeCard.state.settings.language} · ${codeCard.state.settings.mode} · ${codeCard.state.settings.gifFps} fps`;
     }
+    if (activeToolId === 'svg-studio') {
+      return `${svgStudio.state.settings.colorMode} · PNG ${svgStudio.state.settings.pngSize}px`;
+    }
+    if (activeToolId === 'video-loop') {
+      return videoLoop.video
+        ? `${videoLoop.video.width}×${videoLoop.video.height} · ${videoLoop.settings.maxWidth}px @ ${videoLoop.settings.fps} fps`
+        : `${videoLoop.settings.maxWidth}px · ${videoLoop.settings.fps} fps`;
+    }
     const formatLabel = FORMAT_SPECS[imageOptimizer.settings.format].label;
     return `${formatLabel} · ${imageOptimizer.settings.quality}% · ${imageOptimizer.items.length} ${
       imageOptimizer.items.length === 1 ? 'file' : 'files'
@@ -361,6 +457,11 @@ export function RootLayout() {
     screenshotTool.settings.frameStyle,
     slideStudio.slides.length,
     slideStudio.state.settings.aspectRatio,
+    svgStudio.state.settings.colorMode,
+    svgStudio.state.settings.pngSize,
+    videoLoop.settings.fps,
+    videoLoop.settings.maxWidth,
+    videoLoop.video,
   ]);
 
   return (
