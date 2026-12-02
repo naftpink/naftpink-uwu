@@ -1,10 +1,11 @@
+import type { CodeCardState } from '../tools/code-card/types';
 import type { OptimizerSettings } from '../tools/optimizer/types';
 import type { ScreenshotSettings } from '../tools/screenshot/types';
 import type { SlideStudioState } from '../tools/slides/types';
 
-export type ToolId = 'slides' | 'screenshot' | 'optimizer';
+export type ToolId = 'slides' | 'screenshot' | 'optimizer' | 'code-card';
 
-export type ToolPath = '/slides' | '/screenshot' | '/optimizer';
+export type ToolPath = '/slides' | '/screenshot' | '/optimizer' | '/code-card';
 
 export interface ToolMeta {
   id: ToolId;
@@ -36,10 +37,19 @@ export const TOOL_REGISTRY: readonly ToolMeta[] = [
     shortName: 'Optimizer',
     description: 'Batch Canvas compression & EXIF removal',
   },
+  {
+    id: 'code-card',
+    path: '/code-card',
+    name: 'Code & Diff Card Studio',
+    shortName: 'Code Card',
+    description: 'Syntax-highlighted code, diffs, 2x PNG & GIF',
+  },
 ] as const;
 
 export function isValidToolId(value: unknown): value is ToolId {
-  return value === 'slides' || value === 'screenshot' || value === 'optimizer';
+  return (
+    value === 'slides' || value === 'screenshot' || value === 'optimizer' || value === 'code-card'
+  );
 }
 
 export function getToolPathById(id: ToolId): ToolPath {
@@ -50,12 +60,15 @@ export function getToolPathById(id: ToolId): ToolPath {
       return '/screenshot';
     case 'optimizer':
       return '/optimizer';
+    case 'code-card':
+      return '/code-card';
   }
 }
 
 export function getToolIdFromPathname(pathname: string): ToolId {
   if (pathname.startsWith('/screenshot')) return 'screenshot';
   if (pathname.startsWith('/optimizer')) return 'optimizer';
+  if (pathname.startsWith('/code-card')) return 'code-card';
   return 'slides';
 }
 
@@ -68,5 +81,6 @@ export interface UwuBackupPayload {
     slides?: SlideStudioState;
     screenshot?: ScreenshotSettings;
     optimizer?: OptimizerSettings;
+    codeCard?: CodeCardState;
   };
 }

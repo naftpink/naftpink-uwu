@@ -6,6 +6,7 @@ export const STORAGE_KEYS = {
   SLIDES_STATE: 'uwu:tool:slides:v1',
   SCREENSHOT_SETTINGS: 'uwu:tool:screenshot:v1',
   OPTIMIZER_SETTINGS: 'uwu:tool:optimizer:v1',
+  CODE_CARD_STATE: 'uwu:tool:code-card:v1',
 } as const;
 
 export function readLocalStorage<T>(key: string, fallback: T): T {

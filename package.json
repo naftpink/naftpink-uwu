@@ -14,11 +14,13 @@
   "dependencies": {
     "@tanstack/react-router": "^1.170.46",
     "file-saver": "^2.0.5",
+    "gifenc": "^1.0.3",
     "html-to-image": "^1.11.13",
     "jszip": "^3.10.1",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "shiki": "^4.6.0"
   },
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",

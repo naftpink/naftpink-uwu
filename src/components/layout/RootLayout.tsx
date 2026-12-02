@@ -1,5 +1,13 @@
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
-import { ClipboardCopy, Download, FolderArchive, RotateCcw, Trash2, Upload } from 'lucide-react';
+import {
+  ClipboardCopy,
+  Download,
+  Film,
+  FolderArchive,
+  RotateCcw,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { type ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useUwu } from '../../context/UwuContext';
 import {
@@ -27,9 +35,11 @@ export function RootLayout() {
     slideStudio,
     screenshotTool,
     imageOptimizer,
+    codeCard,
     slideStudioRef,
     screenshotStudioRef,
     optimizerStudioRef,
+    codeCardStudioRef,
     toasts,
     notify,
   } = useUwu();
@@ -76,10 +86,18 @@ export function RootLayout() {
         slides: slideStudio.state,
         screenshot: screenshotTool.settings,
         optimizer: imageOptimizer.settings,
+        codeCard: codeCard.state,
       },
     });
     notify('Exported .uwu.json backup', 'success');
-  }, [activeToolId, imageOptimizer.settings, notify, screenshotTool.settings, slideStudio.state]);
+  }, [
+    activeToolId,
+    codeCard.state,
+    imageOptimizer.settings,
+    notify,
+    screenshotTool.settings,
+    slideStudio.state,
+  ]);
 
   const handleTriggerImport = useCallback(() => {
     fileInputRef.current?.click();
@@ -103,6 +121,9 @@ export function RootLayout() {
         if (backup.tools.optimizer) {
           imageOptimizer.replaceSettings(backup.tools.optimizer);
         }
+        if (backup.tools.codeCard) {
+          codeCard.replaceState(backup.tools.codeCard);
+        }
         if (isValidToolId(backup.activeToolId)) {
           void navigate({ to: getToolPathById(backup.activeToolId) });
         }
@@ -112,7 +133,7 @@ export function RootLayout() {
         notify(msg, 'error');
       }
     },
-    [imageOptimizer, navigate, notify, screenshotTool, slideStudio],
+    [codeCard, imageOptimizer, navigate, notify, screenshotTool, slideStudio],
   );
 
   const handleResetDeck = useCallback(() => {
@@ -132,7 +153,9 @@ export function RootLayout() {
           ? 'markdown carousel deck'
           : tool.id === 'screenshot'
             ? 'paste clipboard frame macos'
-            : 'exif compress webp jpeg png strip',
+            : tool.id === 'code-card'
+              ? 'shiki syntax diff gif code snippet'
+              : 'exif compress webp jpeg png strip',
       ],
       icon: <ToolIcon toolId={tool.id} className="w-4 h-4" />,
       onSelect: () => {
@@ -205,6 +228,49 @@ export function RootLayout() {
           },
         },
       ];
+    } else if (activeToolId === 'code-card') {
+      actionItems = [
+        {
+          id: 'action:code-card-copy-png',
+          label: 'Copy Code Card PNG (2x)',
+          group: 'Actions',
+          keywords: ['copy', 'clipboard', 'png', 'code'],
+          icon: <ClipboardCopy className="w-4 h-4" />,
+          onSelect: () => {
+            void codeCardStudioRef.current?.copyPng();
+          },
+        },
+        {
+          id: 'action:code-card-download-png',
+          label: 'Download Code Card PNG (2x)',
+          group: 'Actions',
+          keywords: ['download', 'export', 'png', 'code'],
+          icon: <Download className="w-4 h-4" />,
+          onSelect: () => {
+            void codeCardStudioRef.current?.downloadPng();
+          },
+        },
+        {
+          id: 'action:code-card-download-gif',
+          label: 'Download Animated GIF',
+          group: 'Actions',
+          keywords: ['gif', 'animate', 'export', 'diff', 'focus'],
+          icon: <Film className="w-4 h-4" />,
+          onSelect: () => {
+            void codeCardStudioRef.current?.downloadGif();
+          },
+        },
+        {
+          id: 'action:code-card-reset',
+          label: 'Reset Code Snippet',
+          group: 'Actions',
+          keywords: ['reset', 'default', 'clear'],
+          icon: <RotateCcw className="w-4 h-4" />,
+          onSelect: () => {
+            codeCardStudioRef.current?.resetCard();
+          },
+        },
+      ];
     } else {
       actionItems = [
         {
@@ -252,6 +318,7 @@ export function RootLayout() {
     return [...toolItems, ...actionItems, ...backupItems];
   }, [
     activeToolId,
+    codeCardStudioRef,
     handleExportBackup,
     handleResetDeck,
     handleTriggerImport,
@@ -275,12 +342,18 @@ export function RootLayout() {
         ? `${screenshotTool.image.width}×${screenshotTool.image.height} · ${screenshotTool.settings.frameStyle}`
         : '⌘V / Drop image';
     }
+    if (activeToolId === 'code-card') {
+      return `${codeCard.state.settings.language} · ${codeCard.state.settings.mode} · ${codeCard.state.settings.gifFps} fps`;
+    }
     const formatLabel = FORMAT_SPECS[imageOptimizer.settings.format].label;
     return `${formatLabel} · ${imageOptimizer.settings.quality}% · ${imageOptimizer.items.length} ${
       imageOptimizer.items.length === 1 ? 'file' : 'files'
     }`;
   }, [
     activeToolId,
+    codeCard.state.settings.gifFps,
+    codeCard.state.settings.language,
+    codeCard.state.settings.mode,
     imageOptimizer.items.length,
     imageOptimizer.settings.format,
     imageOptimizer.settings.quality,

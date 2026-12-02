@@ -8,6 +8,8 @@ import {
   useState,
 } from 'react';
 import type { ToastMessage } from '../components/ui/Toast';
+import type { CodeCardStudioHandle } from '../tools/code-card/CodeCardStudio';
+import { useCodeCard } from '../tools/code-card/hooks/useCodeCard';
 import type { OptimizerStudioHandle } from '../tools/optimizer/OptimizerStudio';
 import { useImageOptimizer } from '../tools/optimizer/hooks/useImageOptimizer';
 import type { ScreenshotStudioHandle } from '../tools/screenshot/ScreenshotStudio';
@@ -19,9 +21,11 @@ interface UwuContextValue {
   slideStudio: ReturnType<typeof useSlideStudio>;
   screenshotTool: ReturnType<typeof useScreenshotTool>;
   imageOptimizer: ReturnType<typeof useImageOptimizer>;
+  codeCard: ReturnType<typeof useCodeCard>;
   slideStudioRef: RefObject<SlideStudioHandle | null>;
   screenshotStudioRef: RefObject<ScreenshotStudioHandle | null>;
   optimizerStudioRef: RefObject<OptimizerStudioHandle | null>;
+  codeCardStudioRef: RefObject<CodeCardStudioHandle | null>;
   toasts: ToastMessage[];
   notify: (text: string, tone?: ToastMessage['tone']) => void;
 }
@@ -32,10 +36,12 @@ export function UwuProvider({ children }: { children: ReactNode }) {
   const slideStudio = useSlideStudio();
   const screenshotTool = useScreenshotTool();
   const imageOptimizer = useImageOptimizer();
+  const codeCard = useCodeCard();
 
   const slideStudioRef = useRef<SlideStudioHandle | null>(null);
   const screenshotStudioRef = useRef<ScreenshotStudioHandle | null>(null);
   const optimizerStudioRef = useRef<OptimizerStudioHandle | null>(null);
+  const codeCardStudioRef = useRef<CodeCardStudioHandle | null>(null);
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastIdRef = useRef(0);
@@ -55,9 +61,11 @@ export function UwuProvider({ children }: { children: ReactNode }) {
         slideStudio,
         screenshotTool,
         imageOptimizer,
+        codeCard,
         slideStudioRef,
         screenshotStudioRef,
         optimizerStudioRef,
+        codeCardStudioRef,
         toasts,
         notify,
       }}

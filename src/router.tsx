@@ -8,6 +8,7 @@ import {
 import { RootLayout } from './components/layout/RootLayout';
 import { useUwu } from './context/UwuContext';
 import { STORAGE_KEYS, readLocalStorage } from './lib/storage';
+import { CodeCardStudio } from './tools/code-card/CodeCardStudio';
 import { OptimizerStudio } from './tools/optimizer/OptimizerStudio';
 import { ScreenshotStudio } from './tools/screenshot/ScreenshotStudio';
 import { SlideStudio } from './tools/slides/SlideStudio';
@@ -64,6 +65,23 @@ function OptimizerRoutePage() {
   );
 }
 
+function CodeCardRoutePage() {
+  const { codeCard, codeCardStudioRef, notify } = useUwu();
+  return (
+    <CodeCardStudio
+      studioRef={codeCardStudioRef}
+      state={codeCard.state}
+      onChangeCode={codeCard.setCode}
+      onUpdateSettings={codeCard.updateSettings}
+      onResetCard={() => {
+        codeCard.resetCard();
+        notify('Snippet reset to default', 'info');
+      }}
+      onNotify={notify}
+    />
+  );
+}
+
 const rootRoute = createRootRoute({
   component: RootLayout,
   notFoundComponent: () => <Navigate to="/slides" replace />,
@@ -97,7 +115,19 @@ const optimizerRoute = createRoute({
   component: OptimizerRoutePage,
 });
 
-const routeTree = rootRoute.addChildren([indexRoute, slidesRoute, screenshotRoute, optimizerRoute]);
+const codeCardRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/code-card',
+  component: CodeCardRoutePage,
+});
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  slidesRoute,
+  screenshotRoute,
+  optimizerRoute,
+  codeCardRoute,
+]);
 
 export const router = createRouter({
   routeTree,

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import {
+  Code2,
   Download,
   Frame,
   ImageDown,
@@ -30,6 +31,8 @@ export function ToolIcon({ toolId, className }: { toolId: ToolId; className?: st
       return <Frame className={className} />;
     case 'optimizer':
       return <ImageDown className={className} />;
+    case 'code-card':
+      return <Code2 className={className} />;
   }
 }
 
